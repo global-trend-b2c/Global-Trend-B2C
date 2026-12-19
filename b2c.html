@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261219_b2c_v17_mesaj_acces';</script>
+<script>var _APP_VERSION='20261219_b2c_v18_whatsapp';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -842,14 +842,20 @@ function renderUsers(){
   var users=toArr(DATA.users).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
   var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>👥 Utilizatori</h2><div class="sub">Manageri, team leaderi și agenți.</div></div><div class="row"><button class="btn" onclick="copyAllAccess()">📋 Toate accesele</button><button class="btn" onclick="copyTeamLink()">🔗 Link echipă</button><button class="btn btn-primary" onclick="openUserForm()">+ Utilizator</button></div></div></div>';
   h+='<div class="panel" style="background:var(--accent-50);border-color:var(--accent);"><div style="font-size:13px;color:var(--text-2);"><b>🔗 Link echipă:</b> trimite-l agenților/TL ca să intre direct, fără să configureze nimic. Îl copiezi cu butonul de sus. Ei salvează link-ul și de atunci intră normal cu userul și parola.</div></div>';
-  h+='<div class="panel" style="padding:0;"><div class="tablewrap" style="border:none;"><table><thead><tr><th>Nume</th><th>Utilizator</th><th>Parolă</th><th>Rol</th><th>Acțiuni</th></tr></thead><tbody>';
+  h+='<div class="panel" style="padding:0;"><div class="tablewrap" style="border:none;"><table><thead><tr><th>Nume</th><th>Utilizator</th><th>Parolă</th><th>Telefon</th><th>Rol</th><th>Acțiuni</th></tr></thead><tbody>';
   users.forEach(function(u){
-    h+='<tr><td style="font-weight:700;">'+esc(u.name)+'</td><td>'+esc(u.username)+'</td><td><code>'+esc(u.password)+'</code></td><td>'+roleLabel(u.role)+'</td>';
-    h+='<td><button class="btn btn-sm btn-primary" onclick="copyAccessMsg(\''+u.id+'\')">📋 Mesaj acces</button> <button class="btn btn-sm" onclick="openUserForm(\''+u.id+'\')">✏️</button> '+(u.id!==currentUser.id?'<button class="btn btn-sm btn-ghost" onclick="deleteUser(\''+u.id+'\')">🗑️</button>':'')+'</td></tr>';
+    h+='<tr><td style="font-weight:700;">'+esc(u.name)+'</td><td>'+esc(u.username)+'</td><td><code>'+esc(u.password)+'</code></td><td>'+(userPhone(u)?'+'+esc(userPhone(u)):'<span class="muted">—</span>')+'</td><td>'+roleLabel(u.role)+'</td>';
+    h+='<td><button class="btn btn-sm" style="background:#25D366;border-color:#25D366;color:#fff;font-weight:700;'+(userPhone(u)?'':'opacity:.45;')+'" onclick="sendWhatsApp(\''+u.id+'\')">💬 WhatsApp</button> <button class="btn btn-sm btn-primary" onclick="copyAccessMsg(\''+u.id+'\')">📋 Mesaj acces</button> <button class="btn btn-sm" onclick="openUserForm(\''+u.id+'\')">✏️</button> '+(u.id!==currentUser.id?'<button class="btn btn-sm btn-ghost" onclick="deleteUser(\''+u.id+'\')">🗑️</button>':'')+'</td></tr>';
   });
   h+='</tbody></table></div></div>';
   return h;
 }
+/* Numere WhatsApp cunoscute (se folosesc dacă userul nu are telefon salvat; potrivire după nume) */
+var KNOWN_PHONES=[{k:'marcel',p:'40767801569'},{k:'cristina',p:'40768114266'},{k:'tanasa',p:'40786295522'},{k:'alexandra',p:'40753175441'},{k:'veronica',p:'40770549583'},{k:'claudia',p:'40734760597'}];
+function _waNum(p){var d=String(p||'').replace(/\D/g,'');if(d.indexOf('00')===0)d=d.slice(2);if(d.indexOf('0')===0&&d.length===10)d='4'+d;return d;}
+function _plain(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function userPhone(u){if(!u)return '';if(u.phone)return _waNum(u.phone);var n=_plain(u.name)+' '+_plain(u.username);for(var i=0;i<KNOWN_PHONES.length;i++){if(n.indexOf(KNOWN_PHONES[i].k)!==-1)return KNOWN_PHONES[i].p;}return '';}
+function sendWhatsApp(id){var u=DATA.users[id];if(!u)return;var ph=userPhone(u);if(!ph){toast('Adaugă telefonul userului (✏️) ca să trimiți pe WhatsApp.');return;}window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(_accessText(u)),'_blank');}
 function _appLink(){return location.origin+location.pathname;}
 function _accessText(u){return 'Salut '+(u.name||'')+',\n\nAi acces in aplicatia Global Trend B2C.\nLink: '+_appLink()+'\nUtilizator: '+(u.username||'')+'\nParola: '+(u.password||'')+'\nRol: '+roleLabel(u.role)+'\n\nDeschide linkul pe calculator, in Chrome, si intra cu datele de mai sus.';}
 function _showCopyModal(title,text){
@@ -868,6 +874,7 @@ function openUserForm(id){
     '<div class="field"><label>Nume</label><input id="ufName" value="'+esc(u.name)+'"></div>'+
     '<div class="field"><label>Utilizator (login)</label><input id="ufUser" value="'+esc(u.username)+'"></div>'+
     '<div class="field"><label>Parolă</label><input id="ufPass" value="'+esc(u.password)+'"></div>'+
+    '<div class="field"><label>Telefon WhatsApp (ex: 0767801569)</label><input id="ufPhone" value="'+esc(u.phone||(id?userPhone(u):''))+'"></div>'+
     '<div class="field"><label>Rol</label><select id="ufRole"><option value="manager"'+(u.role==='manager'?' selected':'')+'>Manager</option><option value="tl"'+(u.role==='tl'?' selected':'')+'>Team Leader</option><option value="agent"'+(u.role==='agent'?' selected':'')+'>Agent</option></select></div>'+
     '<div class="row" style="justify-content:flex-end;margin-top:8px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="saveUserForm(\''+(id||'')+'\')">Salvează</button></div>');
 }
@@ -881,6 +888,7 @@ function saveUserForm(id){
   if(dup){toast('Utilizatorul există deja.');return;}
   var u=id?Object.assign({},DATA.users[id]):{id:uid(),createdAt:new Date().toISOString()};
   u.name=name;u.username=username;u.password=password;u.role=role;
+  var phEl=document.getElementById('ufPhone');var phv=phEl?_waNum(phEl.value):'';u.phone=phv||null;
   saveUser(u).then(function(){closeModal();toast('Salvat.');if(id===currentUser.id)currentUser=u;});
 }
 function deleteUser(id){
