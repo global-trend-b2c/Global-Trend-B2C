@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261219_b2c_v13_copiere_numar';</script>
+<script>var _APP_VERSION='20261219_b2c_v16_test_format_excel';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -257,6 +257,7 @@ function showApp(){
 }
 function roleLabel(r){return r==='manager'?'Manager':r==='tl'?'Team Leader':'Agent';}
 function isMgr(){return currentUser&&currentUser.role==='manager';}
+function canDeleteCamp(){return !!(currentUser&&currentUser.role==='manager'&&String(currentUser.username||'').toLowerCase()==='iurek.ciurar');}
 function isMgrOrTL(){return currentUser&&(currentUser.role==='manager'||currentUser.role==='tl');}
 
 /* ============ TABS + RENDER ============ */
@@ -297,21 +298,22 @@ function renderCampaigns(){
   var camps=toArr(DATA.campaigns).sort(function(a,b){return new Date(b.createdAt||0)-new Date(a.createdAt||0);});
   var h='<div class="panel"><div class="row" style="justify-content:space-between;">';
   h+='<div><h2>🎯 Campanii</h2><div class="sub">Creează o campanie, urcă clienți și alocă-i agenților.</div></div>';
-  h+='<button class="btn btn-primary" onclick="openNewCampaign()">+ Campanie nouă</button></div></div>';
+  h+='<div class="row"><button class="btn" onclick="createTestCampaign()">🧪 Campanie de test</button><button class="btn btn-primary" onclick="openNewCampaign()">+ Campanie nouă</button></div></div></div>';
   if(camps.length===0){h+='<div class="panel empty"><div class="ico">🎯</div><h3>Nicio campanie</h3><p>Apasă „Campanie nouă" ca să începi.</p></div>';return h;}
   camps.forEach(function(c){
     var s=campStats(c.id);
     h+='<div class="panel">';
     h+='<div class="row" style="justify-content:space-between;">';
-    h+='<div><div style="font-size:16px;font-weight:800;">'+esc(c.name)+'</div><div class="muted" style="font-size:12px;margin-top:2px;">'+s.total+' clienți · creată '+fmtDT(c.createdAt)+'</div></div>';
+    h+='<div><div style="font-size:16px;font-weight:800;">'+esc(c.name)+(c.paused?' <span class="chip" style="background:var(--amber-bg);color:var(--amber);">⏸️ Pe pauză</span>':'')+'</div><div class="muted" style="font-size:12px;margin-top:2px;">'+s.total+' clienți · creată '+fmtDT(c.createdAt)+'</div></div>';
     h+='<div class="row">';
+    h+='<button class="btn btn-sm" onclick="togglePause(\''+c.id+'\')" style="'+(c.paused?'background:var(--green);color:#fff;border-color:var(--green);':'border-color:var(--amber);color:var(--amber);')+'">'+(c.paused?'▶️ Pornește':'⏸️ Pauză')+'</button>';
     h+='<button class="btn btn-sm" onclick="openUpload(\''+c.id+'\')">📤 Urcă clienți</button>';
     h+='<button class="btn btn-sm" onclick="openCampaignAgents(\''+c.id+'\')">👥 Agenți</button>';
     h+='<button class="btn btn-sm" onclick="openCampaign(\''+c.id+'\')">📂 Deschide</button>';
-    if(isMgr())h+='<button class="btn btn-sm btn-ghost" onclick="deleteCampaign(\''+c.id+'\')">🗑️</button>';
+    if(canDeleteCamp())h+='<button class="btn btn-sm btn-ghost" onclick="deleteCampaign(\''+c.id+'\')">🗑️</button>';
     h+='</div></div>';
     // agenți alocați pe campanie
-    var cagents=(c.agents||[]).map(function(id){return DATA.users[id];}).filter(Boolean);
+    var cagents=c.allAgents?toArr(DATA.users).filter(function(u){return u.role==='agent';}):(c.agents||[]).map(function(id){return DATA.users[id];}).filter(Boolean);
     h+='<div style="margin-top:10px;font-size:13px;">👥 Agenți alocați: '+(cagents.length?cagents.map(function(a){return '<span class="chip" style="background:var(--accent-50);color:var(--accent-600);margin-right:4px;">'+esc(a.name)+'</span>';}).join(''):'<span class="muted">niciunul — apasă „Agenți"</span>')+'</div>';
     h+='<div class="grid-stats" style="margin-top:14px;">';
     h+=statCard(s.total,'Total','var(--text)');
@@ -324,23 +326,48 @@ function renderCampaigns(){
   return h;
 }
 function statCard(n,l,color){return '<div class="stat"><div class="n" style="color:'+(color||'var(--text)')+'">'+n+'</div><div class="l">'+l+'</div></div>';}
+function togglePause(campId){
+  var c=DATA.campaigns[campId];if(!c)return;
+  var np=!c.paused;
+  if(np&&!confirm('Pui campania „'+c.name+'” pe pauză? Agenții nu mai pot lua clienți noi din ea (cei deja luați rămân la ei).'))return;
+  var upd={};upd['campaigns/'+campId+'/paused']=np||null;upd['campaigns/'+campId+'/pausedAt']=np?new Date().toISOString():null;upd['campaigns/'+campId+'/pausedBy']=np?currentUser.name:null;
+  db.ref().update(upd).then(function(){toast(np?'⏸️ Campanie pusă pe pauză':'▶️ Campanie pornită');});
+}
 function openCampaignAgents(campId){
   var c=DATA.campaigns[campId]; if(!c)return;
   var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
   var cur=c.agents||[];
   if(agents.length===0){modal('👥 Agenți — '+esc(c.name),'<div class="muted">Nu există agenți. Creează-i întâi din „Utilizatori".</div><div class="row" style="justify-content:flex-end;margin-top:10px;"><button class="btn" onclick="closeModal()">Închide</button></div>');return;}
   var h='<div class="muted" style="font-size:13px;margin-bottom:10px;">Bifează agenții care lucrează această campanie. Ei vor putea trage clienți din ea.</div>';
+  h+='<label style="display:flex;align-items:center;gap:9px;padding:10px 11px;border:2px solid var(--accent);background:var(--accent-50);border-radius:9px;cursor:pointer;margin-bottom:8px;font-weight:800;"><input type="checkbox" id="cagAll"'+(c.allAgents?' checked':'')+' onchange="var on=this.checked;document.querySelectorAll(\'.cagcb\').forEach(function(x){x.checked=on;x.disabled=on;})" style="width:18px;height:18px;"> Toți agenții (și cei adăugați ulterior)</label>';
   h+='<div style="display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto;">';
-  agents.forEach(function(a){h+='<label style="display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;cursor:pointer;"><input type="checkbox" class="cagcb" value="'+a.id+'"'+(cur.indexOf(a.id)!==-1?' checked':'')+' style="width:18px;height:18px;"> <span style="font-weight:600;">'+esc(a.name)+'</span></label>';});
+  agents.forEach(function(a){h+='<label style="display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;cursor:pointer;"><input type="checkbox" class="cagcb" value="'+a.id+'"'+(c.allAgents?' disabled':'')+((c.allAgents||cur.indexOf(a.id)!==-1)?' checked':'')+' style="width:18px;height:18px;"> <span style="font-weight:600;">'+esc(a.name)+'</span></label>';});
   h+='</div>';
   h+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="saveCampaignAgents(\''+campId+'\')">Salvează</button></div>';
   modal('👥 Agenți — '+esc(c.name),h);
 }
 function saveCampaignAgents(campId){
   var ids=Array.prototype.slice.call(document.querySelectorAll('.cagcb:checked')).map(function(x){return x.value;});
-  db.ref('campaigns/'+campId+'/agents').set(ids).then(function(){closeModal();toast('Agenți alocați: '+ids.length);});
+  var all=!!(document.getElementById('cagAll')&&document.getElementById('cagAll').checked);
+  var upd={};upd['campaigns/'+campId+'/agents']=all?[]:ids;upd['campaigns/'+campId+'/allAgents']=all||null;
+  db.ref().update(upd).then(function(){closeModal();toast(all?'Toți agenții pe campanie':('Agenți alocați: '+ids.length));});
 }
 
+function createTestCampaign(){
+  if(!confirm('Creez o campanie de TEST cu 20 de clienți fictivi (numere 40700000001-40700000020, format Order Name / Tip Flow / Telefon / Operator / Tip Campanie), pentru exersare? O poți pune pe pauză sau o poate șterge iurek.ciurar oricând.'))return;
+  var camp={id:uid(),name:'TEST - exersare (nu suna)',createdAt:new Date().toISOString(),createdBy:currentUser.name,isTest:true,allAgents:true};
+  var tipuri=['Cosuri MFT','Turbo chatform','Turbo chatform','LeadForms Telekom','LeadForms Telekom'];
+  var existing={};allClients().forEach(function(c){existing[normPhone(c.phone)]=1;});
+  var upd={};upd['campaigns/'+camp.id]=camp;var n=0;
+  for(var i=0;i<20;i++){
+    ph='407000000'+(i<9?'0':'')+(i+1);
+    if(existing[normPhone(ph)])continue;
+    var order=String(1990001+i);
+    var id=uid()+i;
+    upd['clients/'+id]={id:id,campaignId:camp.id,name:order,phone:ph,fields:{'Order Name':order,'Tip Flow Initial':'MFT','Telefon':ph,'Operator donor':'VODAFONE','Tip Campanie':tipuri[i%5]},status:'',createdAt:new Date().toISOString()};n++;
+  }
+  db.ref().update(upd).then(function(){toast('🧪 Campanie de test creată cu '+n+' clienți'+(n<20?' ('+(20-n)+' numere existau deja)':'')+'.');});
+}
 function openNewCampaign(){
   modal('Campanie nouă','<div class="field"><label>Nume campanie</label><input id="ncName" placeholder="ex: Campanie Decembrie B2C"></div>'+
     '<div class="row" style="justify-content:flex-end;margin-top:8px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="createCampaign()">Creează</button></div>');
@@ -353,6 +380,7 @@ function createCampaign(){
   saveCampaign(c).then(function(){closeModal();toast('Campanie creată.');});
 }
 function deleteCampaign(id){
+  if(!canDeleteCamp()){toast('Doar managerul iurek.ciurar poate șterge campanii.');return;}
   var s=campStats(id);
   if(!confirm('Ștergi campania și cei '+s.total+' clienți ai ei? Ireversibil.'))return;
   clientsOf(id).forEach(function(c){delNode('clients/'+c.id);});
@@ -363,8 +391,8 @@ function deleteCampaign(id){
 function openUpload(campId){
   var c=DATA.campaigns[campId];
   modal('📤 Urcă clienți — '+esc(c.name),
-    '<div class="muted" style="font-size:13px;margin-bottom:10px;">Acceptă CSV (sau Excel salvat ca CSV). Prima linie = capete de coloană. Detectez singur numele și telefonul; restul coloanelor le păstrez ca detalii.</div>'+
-    '<input type="file" id="upFile" accept=".csv,text/csv,text/plain" onchange="previewUpload(\''+campId+'\')" style="margin-bottom:12px;">'+
+    '<div class="muted" style="font-size:13px;margin-bottom:10px;">Acceptă Excel (.xlsx) sau CSV. Prima linie = capete de coloană. Detectez singur numele și telefonul; restul coloanelor le păstrez ca detalii.</div>'+
+    '<input type="file" id="upFile" accept=".csv,.xlsx,.xls,text/csv,text/plain" onchange="previewUpload(\''+campId+'\')" style="margin-bottom:12px;">'+
     '<div id="upPreview"></div>');
 }
 function detectDelim(line){var c=(line.match(/,/g)||[]).length,s=(line.match(/;/g)||[]).length,t=(line.match(/\t/g)||[]).length;if(t>=c&&t>=s)return '\t';if(s>=c)return ';';return ',';}
@@ -397,11 +425,37 @@ function guessName(headers,row){
   if(hk&&row[hk])return {key:hk,val:row[hk]};
   return {key:headers[0],val:row[headers[0]]};
 }
+function normPhone(p){var d=String(p||'').replace(/\D/g,'');if(d.indexOf('0040')===0)d=d.slice(4);else if(d.indexOf('40')===0&&d.length===11)d=d.slice(2);if(d.length===9)d='0'+d;return d;}
+function splitDuplicates(parsed){
+  var existing={};allClients().forEach(function(c){var k=normPhone(c.phone);if(k)existing[k]=1;});
+  var seen={},ok=[],dupDb=0,dupFile=0;
+  parsed.rows.forEach(function(row){var ph=guessPhone(parsed.headers,row);var k=normPhone(ph&&ph.val);
+    if(k&&existing[k]){dupDb++;return;}
+    if(k&&seen[k]){dupFile++;return;}
+    if(k)seen[k]=1;ok.push(row);});
+  return {ok:ok,dupDb:dupDb,dupFile:dupFile,total:parsed.rows.length};
+}
+function _parseXLSX(buf){
+  var wb=XLSX.read(buf,{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
+  var arr=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+  arr=arr.filter(function(r){return r.some(function(x){return String(x).trim()!=='';});});
+  if(!arr.length)return {headers:[],rows:[]};
+  var headers=arr[0].map(function(h,i){h=String(h).trim();return h||('Coloana '+(i+1));});
+  var rows=arr.slice(1).map(function(r){var o={};headers.forEach(function(h,i){o[h]=String(r[i]==null?'':r[i]).trim();});return o;});
+  return {headers:headers,rows:rows};
+}
 function previewUpload(campId){
   var f=document.getElementById('upFile').files[0];if(!f)return;
+  if(/\.xlsx?$/i.test(f.name)){
+    _loadXLSX(function(){var r2=new FileReader();r2.onload=function(e){try{_showUploadPreview(campId,_parseXLSX(new Uint8Array(e.target.result)));}catch(err){document.getElementById('upPreview').innerHTML='<div style="color:var(--red);">Nu am putut citi fișierul Excel.</div>';}};r2.readAsArrayBuffer(f);});
+    return;
+  }
   var r=new FileReader();
-  r.onload=function(e){
-    var parsed=parseCSV(e.target.result);
+  r.onload=function(e){_showUploadPreview(campId,parseCSV(e.target.result));};
+  r.readAsText(f,'UTF-8');
+}
+function _showUploadPreview(campId,parsed){
+  (function(){
     window._upParsed=parsed; window._upCamp=campId;
     if(!parsed.rows.length){document.getElementById('upPreview').innerHTML='<div style="color:var(--red);">Fișier gol sau necitibil.</div>';return;}
     var sample=parsed.rows[0];
@@ -411,16 +465,18 @@ function previewUpload(campId){
     h+='<div style="margin-top:8px;font-size:13px;">Nume → <b>'+esc(nm?nm.key:'?')+'</b> &nbsp; | &nbsp; Telefon → <b>'+(ph?esc(ph.key):'<span style=\'color:var(--red)\'>nedetectat</span>')+'</b></div>';
     h+='<div class="tablewrap" style="margin-top:10px;max-height:180px;overflow:auto;"><table><thead><tr>'+parsed.headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+
        parsed.rows.slice(0,4).map(function(row){return '<tr>'+parsed.headers.map(function(x){return '<td>'+esc(row[x])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
-    h+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="doImport()">Importă '+parsed.rows.length+' clienți</button></div></div>';
+    var sp=splitDuplicates(parsed);
+    if(sp.dupDb||sp.dupFile){h+='<div style="margin-top:10px;background:var(--amber-bg);border:1px solid var(--amber);border-radius:9px;padding:9px 12px;font-size:13px;font-weight:700;color:var(--amber);">⚠️ '+(sp.dupDb?sp.dupDb+' există deja în bază':'')+(sp.dupDb&&sp.dupFile?' · ':'')+(sp.dupFile?sp.dupFile+' dublați în fișier':'')+' — vor fi excluși.</div>';}
+    h+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="doImport()"'+(sp.ok.length?'':' disabled style="opacity:.5;"')+'>Importă '+sp.ok.length+' clienți</button></div></div>';
     document.getElementById('upPreview').innerHTML=h;
-  };
-  r.readAsText(f,'UTF-8');
+  })();
 }
 function doImport(){
   var parsed=window._upParsed, campId=window._upCamp;
   if(!parsed||!parsed.rows.length)return;
+  var sp=splitDuplicates(parsed);
   var updates={}; var n=0;
-  parsed.rows.forEach(function(row){
+  sp.ok.forEach(function(row){
     var ph=guessPhone(parsed.headers,row), nm=guessName(parsed.headers,row);
     var id=uid()+(n++);
     updates['clients/'+id]={
@@ -432,7 +488,16 @@ function doImport(){
       createdAt:new Date().toISOString()
     };
   });
-  db.ref().update(updates).then(function(){closeModal();toast(n+' clienți importați.');});
+  var excl=sp.dupDb+sp.dupFile;
+  function done(){
+    var msg='<div style="font-size:15px;line-height:1.6;">Ai încercat să încarci <b>'+sp.total+'</b> clienți.<br>';
+    if(excl){msg+='<b style="color:var(--amber);">'+excl+'</b> '+(excl===1?'era deja și a fost exclus':'erau deja și au fost excluși')+(sp.dupDb&&sp.dupFile?' ('+sp.dupDb+' în bază, '+sp.dupFile+' dublați în fișier)':(sp.dupFile?' (dublați în fișier)':' (număr existent în bază)'))+'.<br>';}
+    msg+='Au fost adăugați <b style="color:var(--green);">'+n+'</b> clienți noi.</div>';
+    msg+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="closeModal()">OK</button></div>';
+    modal('📤 Rezultat import',msg);
+  }
+  if(!n){done();return;}
+  db.ref().update(updates).then(done);
 }
 
 /* ===== DESCHIDE CAMPANIE (tabel + alocare) ===== */
@@ -528,9 +593,11 @@ function exportCampaign(campId){
 
 /* ============ AGENT: CLIENȚII MEI ============ */
 function myClients(){return allClients().filter(function(c){return String(c.assignedTo)===String(currentUser.id);});}
-function myCampaigns(){return toArr(DATA.campaigns).filter(function(c){return (c.agents||[]).map(String).indexOf(String(currentUser.id))!==-1;});}
+function campHasAgent(c,uid){return !!(c&&(c.allAgents||(c.agents||[]).map(String).indexOf(String(uid))!==-1));}
+function myCampaigns(){return toArr(DATA.campaigns).filter(function(c){return campHasAgent(c,currentUser.id);});}
+function myActiveCampaigns(){return myCampaigns().filter(function(c){return !c.paused;});}
 function poolClients(){
-  var campIds=myCampaigns().map(function(c){return String(c.id);});
+  var campIds=myActiveCampaigns().map(function(c){return String(c.id);});
   return allClients().filter(function(c){return !c.assignedTo && !c.status && campIds.indexOf(String(c.campaignId))!==-1;});
 }
 function renderWork(){
@@ -546,9 +613,10 @@ function renderWork(){
 
   var h='<div class="panel"><div class="row" style="justify-content:space-between;"><div><h2>📞 Clienții mei</h2><div class="sub">Trage un client din campaniile tale, codează-l, apoi ia următorul.</div></div>';
   h+='<div class="row">';
-  h+='<select id="poolCamp" style="padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;"><option value="">Toate campaniile mele</option>'+myCamps.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('')+'</select>';
+  h+='<select id="poolCamp" style="padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;"><option value="">Toate campaniile mele</option>'+myCamps.map(function(c){return '<option value="'+c.id+'"'+(c.paused?' disabled':'')+'>'+esc(c.name)+(c.paused?' (pe pauză)':'')+'</option>';}).join('')+'</select>';
   h+='<button class="btn btn-primary" onclick="takeFromPool()"'+(pool.length===0?' disabled style="opacity:.5;"':'')+'>📥 Ia un client ('+pool.length+')</button>';
   h+='</div></div>';
+  if(myCamps.length>0&&myCamps.every(function(c){return c.paused;})){h+='<div style="margin-top:12px;background:var(--amber-bg);border:1px solid var(--amber);border-radius:10px;padding:10px 14px;font-weight:700;color:var(--amber);">⏸️ Campaniile tale sunt pe pauză. Lucrează clienții pe care îi ai deja.</div>';}
   if(myCamps.length===0){h+='<div style="margin-top:12px;background:var(--amber-bg);border:1px solid var(--amber);border-radius:10px;padding:10px 14px;font-weight:700;color:var(--amber);">⚠️ Nu ești alocat la nicio campanie. Managerul trebuie să te aloce.</div>';}
   h+='</div>';
 
