@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261219_b2c_v11_config_inclus';</script>
+<script>var _APP_VERSION='20261219_b2c_v12_raport_excel';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -680,7 +680,7 @@ function addNote(id){
 function renderReports(){
   var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
   var all=allClients();
-  var h='<div class="panel"><h2>📊 Rapoarte</h2><div class="sub">Activitatea pe agenți și statusuri.</div>';
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>📊 Rapoarte</h2><div class="sub">Activitatea pe agenți și statusuri.</div></div><button class="btn btn-primary" onclick="downloadExcelReport()">⬇️ Descarcă Excel</button></div>';
   // total pe status
   var tot={total:all.length};tot['']=0;STATUSES.forEach(function(s){tot[s.id]=0;});all.forEach(function(c){tot[c.status||'']=(tot[c.status||'']||0)+1;});
   h+='<div class="grid-stats" style="margin-top:8px;">'+statCard(tot.total,'Total clienți','var(--text)')+statCard(tot['']||0,'De sunat','var(--text-2)')+STATUSES.map(function(s){return statCard(tot[s.id]||0,s.label,s.color);}).join('')+'</div></div>';
@@ -695,6 +695,56 @@ function renderReports(){
   if(agents.length===0)h+='<tr><td colspan="9" class="empty" style="padding:24px;">Niciun agent. Creează din Utilizatori.</td></tr>';
   h+='</tbody></table></div></div>';
   return h;
+}
+
+
+/* ============ RAPORT EXCEL ============ */
+function _loadXLSX(cb){
+  if(window.XLSX){cb();return;}
+  var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  sc.onload=function(){cb();};sc.onerror=function(){toast('Nu s-a putut încărca modulul Excel. Verifică internetul.');};
+  document.head.appendChild(sc);
+}
+function downloadExcelReport(){
+  toast('Se pregătește raportul...');
+  _loadXLSX(function(){
+    var all=allClients();
+    var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
+    // Foaia 1: pe agenți
+    var h1=['Agent','Alocați','De sunat'].concat(STATUSES.map(function(s){return s.label;})).concat(['Lucrați']);
+    var r1=[h1];
+    agents.forEach(function(a){
+      var cs=all.filter(function(c){return String(c.assignedTo)===String(a.id);});
+      var o={};cs.forEach(function(c){o[c.status||'']=(o[c.status||'']||0)+1;});
+      r1.push([a.name||'',cs.length,o['']||0].concat(STATUSES.map(function(s){return o[s.id]||0;})).concat([cs.filter(function(c){return c.status;}).length]));
+    });
+    var tot={};all.forEach(function(c){tot[c.status||'']=(tot[c.status||'']||0)+1;});
+    r1.push(['TOTAL',all.length,tot['']||0].concat(STATUSES.map(function(s){return tot[s.id]||0;})).concat([all.filter(function(c){return c.status;}).length]));
+    // Foaia 2: vânzări pe stadiu
+    var stages=[];all.forEach(function(c){if(c.status==='vandut'){var sm=c.saleStage?saleMeta(c.saleStage):null;var l=sm?sm.label:'Fără stadiu';if(stages.indexOf(l)===-1)stages.push(l);}});
+    var r2=[['Agent'].concat(stages).concat(['Total vândut'])];
+    agents.forEach(function(a){
+      var vs=all.filter(function(c){return c.status==='vandut'&&String(c.assignedTo)===String(a.id);});
+      var o={};vs.forEach(function(c){var sm=c.saleStage?saleMeta(c.saleStage):null;var l=sm?sm.label:'Fără stadiu';o[l]=(o[l]||0)+1;});
+      r2.push([a.name||''].concat(stages.map(function(l){return o[l]||0;})).concat([vs.length]));
+    });
+    // Foaia 3: toți clienții
+    var keys=[];all.forEach(function(c){if(c.fields)Object.keys(c.fields).forEach(function(k){if(keys.indexOf(k)===-1&&!/^(nume|name|telefon|phone)$/i.test(k))keys.push(k);});});
+    var r3=[['Campanie','Nume','Telefon','Status','Stadiu vânzare','Notă stadiu','Agent','Programare','Ultima actualizare'].concat(keys)];
+    all.forEach(function(c){
+      var ag=c.assignedTo?DATA.users[c.assignedTo]:null;var m=stMeta(c.status);
+      var sm=(c.status==='vandut'&&c.saleStage)?saleMeta(c.saleStage):null;
+      var camp=DATA.campaigns&&DATA.campaigns[c.campaignId];
+      var sn='';if(c.saleNotes&&c.saleStage&&c.saleNotes[c.saleStage]){var nn=c.saleNotes[c.saleStage];sn=(nn&&typeof nn==='object')?(nn.text||''):String(nn||'');}
+      r3.push([camp?camp.name:'',c.name||'',c.phone||'',m?m.label:(c.status?c.status:'De sunat'),sm?sm.label:'',typeof sn==='string'?sn:'',ag?ag.name:'',c.callbackAt?fmtDT(c.callbackAt):'',c.statusAt?fmtDT(c.statusAt):''].concat(keys.map(function(k){return (c.fields&&c.fields[k]!=null)?String(c.fields[k]):'';})));
+    });
+    var wb=XLSX.utils.book_new();
+    function add(rows,name,w){var ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map(function(_,i){return {wch:i===0?(w||22):14};});XLSX.utils.book_append_sheet(wb,ws,name);}
+    add(r1,'Pe agenti');add(r2,'Vanzari pe stadiu');add(r3,'Clienti',20);
+    var d=new Date();var stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    XLSX.writeFile(wb,'Raport_B2C_'+stamp+'.xlsx');
+    toast('Raport descărcat.');
+  });
 }
 
 /* ============ UTILIZATORI (manager) ============ */
