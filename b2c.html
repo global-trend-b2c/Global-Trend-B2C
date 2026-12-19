@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Trend B2C</title>
+<script>var _APP_VERSION='20261219_b2c_v11_config_inclus';</script>
+<style>
+:root{
+  /* paleta preluata din CRM-ul activ (Global Trend CRM) */
+  --accent:#ff7900; --accent-600:#e56e00; --accent-50:#fff1e5;
+  --bg:#f4f3ef; --panel:#ffffff; --border:#e3e0d8; --border-strong:#d6d2c8;
+  --text:#1c1c1a; --text-2:#55524c; --text-3:#8d8a82;
+  --green:#1f8a4c; --green-bg:#e6f5ec; --red:#c0362c; --red-bg:#fdecea;
+  --blue:#1971c2; --blue-bg:#e7f1ff; --amber:#a86400; --amber-bg:#fff5dc;
+  --brand-grad:linear-gradient(135deg,#7B2D8E,#2E5CA8,#1B8EBF);
+  --radius:12px; --shadow:0 1px 3px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;font-size:14px;}
+a{color:var(--blue);}
+.hidden{display:none!important;}
+/* Login */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--brand-grad);padding:16px;}
+.login-card{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:34px 30px;width:100%;max-width:380px;}
+.login-logo{text-align:center;margin-bottom:18px;}
+.login-logo .mark{width:56px;height:56px;border-radius:14px;background:var(--brand-grad);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:800;}
+.login-logo h1{font-size:22px;margin:12px 0 2px;font-weight:800;}
+.login-logo p{margin:0;color:var(--text-3);font-size:13px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:5px;}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;color:var(--text);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 16px;border:1px solid transparent;border-radius:10px;font-weight:700;font-size:14px;background:var(--panel);color:var(--text);border-color:var(--border-strong);}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn-primary:hover{background:var(--accent-600);}
+.btn-block{width:100%;}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:8px;}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red);}
+.btn-ghost{background:transparent;border-color:var(--border-strong);color:var(--text-2);}
+/* App shell */
+#app{display:none;min-height:100vh;}
+.topbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--border);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;}
+.brand .mark{width:30px;height:30px;border-radius:8px;background:var(--brand-grad);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800;}
+.brand .badge{background:var(--accent-50);color:var(--accent-600);font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;}
+.userchip{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-2);}
+.userchip b{color:var(--text);}
+.tabs{display:flex;gap:4px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:53px;z-index:40;}
+.tab{padding:8px 14px;border:none;background:transparent;border-radius:9px;font-weight:700;font-size:13px;color:var(--text-2);white-space:nowrap;}
+.tab.active{background:var(--accent);color:#fff;}
+.wrap{max-width:1180px;margin:0 auto;padding:18px;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow);}
+.panel h2{margin:0 0 4px;font-size:18px;}
+.panel .sub{color:var(--text-3);font-size:13px;margin-bottom:14px;}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.grid-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.stat .n{font-size:22px;font-weight:800;}
+.stat .l{font-size:12px;color:var(--text-3);margin-top:2px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);}
+th{background:var(--bg);font-size:11px;text-transform:uppercase;letter-spacing:.02em;color:var(--text-3);position:sticky;top:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;}
+.chipbtn{border:1px solid var(--border-strong);background:#fff;color:var(--text-2);padding:7px 13px;border-radius:999px;font-weight:700;font-size:12px;}
+.chipbtn.active{color:#fff;}
+.card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff;}
+.muted{color:var(--text-3);}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.statusbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.statusbtns button{border-radius:8px;padding:6px 11px;font-weight:700;font-size:12px;border:1px solid;background:transparent;}
+.empty{text-align:center;padding:40px 10px;color:var(--text-3);}
+.empty .ico{font-size:40px;}
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,33,.5);display:none;align-items:flex-start;justify-content:center;padding:30px 16px;z-index:100;overflow-y:auto;}
+.modal.active{display:flex;}
+.modal-card{background:#fff;border-radius:14px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);}
+.modal-head h3{margin:0;font-size:17px;}
+.modal-body{padding:20px;}
+.modal-x{border:none;background:transparent;font-size:22px;color:var(--text-3);line-height:1;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b2733;color:#fff;padding:11px 18px;border-radius:10px;font-weight:700;font-size:13px;z-index:200;box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none;}
+.toast.show{opacity:1;}
+.setup{max-width:680px;margin:40px auto;}
+.setup code{background:#0f1720;color:#7ee787;padding:2px 6px;border-radius:5px;font-size:12px;}
+.setup pre{background:#0f1720;color:#e6edf3;padding:14px;border-radius:10px;overflow-x:auto;font-size:12px;}
+@media(max-width:640px){.wrap{padding:12px;}.panel{padding:14px;}}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo"><div class="mark">GT</div><h1>Global Trend B2C</h1><p>Autentificare</p></div>
+    <div id="loginError" style="display:none;background:var(--red-bg);color:var(--red);padding:9px 12px;border-radius:9px;font-size:13px;margin-bottom:12px;font-weight:600;"></div>
+    <div class="field"><label>Utilizator</label><input id="loginUser" autocomplete="username" placeholder="utilizator"></div>
+    <div class="field"><label>Parolă</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="parolă"></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">Intră</button>
+    <div id="loginHint" class="muted" style="font-size:12px;margin-top:14px;text-align:center;"></div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app">
+  <div class="topbar">
+    <div class="brand"><span class="mark">GT</span> Global Trend <span class="badge">B2C</span></div>
+    <div class="userchip"><span id="uwho"></span><button class="btn btn-sm btn-ghost" onclick="logout()">Ieși</button></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="wrap" id="content"></div>
+</div>
+
+<div class="modal" id="modal"><div class="modal-card"><div class="modal-head"><h3 id="modalTitle"></h3><button class="modal-x" onclick="closeModal()">&times;</button></div><div class="modal-body" id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+/* ============================================================
+   CONFIG FIREBASE — completează după ce creezi proiectul nou.
+   (Firebase Console -> Project settings -> Your apps -> Config)
+   ============================================================ */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAK-ABBmQ9DYJRBnsqwuivT1p0GAdspZnA",
+  authDomain: "global-trend-b2c.firebaseapp.com",
+  databaseURL: "https://global-trend-b2c-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "global-trend-b2c",
+  storageBucket: "global-trend-b2c.firebasestorage.app",
+  messagingSenderId: "604515397952",
+  appId: "1:604515397952:web:6d02b9693e891898818aa5"
+};
+
+/* ============ STATUSURI B2C ============ */
+/* Butoane/statusuri — logica Vodafone din CRM */
+var STATUSES = [
+  {id:'nu-raspunde',  label:'Nu răspunde',   color:'#a86400', bg:'rgba(168,100,0,.14)'},
+  {id:'programare',   label:'Programare',    color:'#1971c2', bg:'rgba(25,113,194,.14)', schedule:true},
+  {id:'interesat',    label:'Interesat',     color:'#0c8599', bg:'rgba(12,133,153,.14)'},
+  {id:'vandut',       label:'Vândut',        color:'#1f8a4c', bg:'rgba(31,138,76,.14)'},
+  {id:'refuz',        label:'Refuz',         color:'#c0362c', bg:'rgba(192,54,44,.14)'}
+];
+/* Sub-statusuri pentru Vândut (stadiul vânzării) */
+var SALE_STAGES = [
+  {id:'in-procesare', label:'În procesare', color:'#1971c2', bg:'rgba(25,113,194,.14)'},
+  {id:'implementat',  label:'Implementat',  color:'#1f8a4c', bg:'rgba(31,138,76,.14)'},
+  {id:'anulat',       label:'Anulat',        color:'#c0362c', bg:'rgba(192,54,44,.14)'},
+  {id:'blocat',       label:'Blocat',        color:'#8d6e00', bg:'rgba(141,110,0,.14)'}
+];
+function saleMeta(id){for(var i=0;i<SALE_STAGES.length;i++)if(SALE_STAGES[i].id===id)return SALE_STAGES[i];return null;}
+function saleBadge(id){var m=saleMeta(id);if(!m)return '';return '<span class="chip" style="background:'+m.bg+';color:'+m.color+';">'+m.label+'</span>';}
+function stSchedule(id){var m=stMeta(id);return !!(m&&m.schedule);}
+function stMeta(id){for(var i=0;i<STATUSES.length;i++)if(STATUSES[i].id===id)return STATUSES[i];return null;}
+function stBadge(id){var m=stMeta(id);if(!m)return '<span class="chip" style="background:var(--bg);color:var(--text-3);">De sunat</span>';return '<span class="chip" style="background:'+m.bg+';color:'+m.color+';">'+m.label+'</span>';}
+function fullStatusBadge(c){var b=stBadge(c.status);if(c&&c.status==='vandut'&&c.saleStage){b+=' '+saleBadge(c.saleStage);}return b;}
+
+/* ============ STATE ============ */
+var db=null, FB_OK=false;
+var DATA={users:{}, campaigns:{}, clients:{}};
+var currentUser=null, currentTab=null;
+var _filters={};
+
+/* ============ UTIL ============ */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function toArr(o){return o?Object.keys(o).map(function(k){return o[k];}):[];}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(function(){t.classList.remove('show');},2200);}
+function fmtDT(s){if(!s)return '';var d=new Date(s);if(isNaN(d))return String(s);return d.toLocaleDateString('ro-RO')+' '+d.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});}
+function toLocalInput(s){if(!s)return '';if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s))return s.slice(0,16);var d=new Date(s);if(isNaN(d))return '';var p=function(n){return(n<10?'0':'')+n;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());}
+
+/* ============ FIREBASE ============ */
+/* Config-ul se poate seta din 3 surse: direct în fișier (FIREBASE_CONFIG),
+   din link (#cfg=...), sau din ce a lipit managerul (salvat pe telefon). */
+function _cfgFromFile(){return (FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.apiKey!=='PUNE_AICI')?FIREBASE_CONFIG:null;}
+function _b64urlDec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');try{return decodeURIComponent(escape(atob(s)));}catch(e){return null;}}
+function _b64urlEnc(s){try{return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}catch(e){return '';}}
+function _cfgFromHash(){try{var m=location.hash.match(/cfg=([^&]+)/);if(!m)return null;var j=_b64urlDec(decodeURIComponent(m[1]));if(!j)return null;var c=JSON.parse(j);return (c&&c.apiKey)?c:null;}catch(e){return null;}}
+function _cfgFromStore(){try{var s=localStorage.getItem('b2c_fb_cfg');if(s){var c=JSON.parse(s);return (c&&c.apiKey)?c:null;}}catch(e){}return null;}
+function _cfgSave(cfg){try{localStorage.setItem('b2c_fb_cfg',JSON.stringify(cfg));}catch(e){}}
+/* Acceptă fie JSON, fie blocul JS copiat din consolă (firebaseConfig = {...}) */
+function parsePastedConfig(text){
+  if(!text)return null;text=String(text).trim();
+  try{var j=JSON.parse(text);if(j&&j.apiKey)return j;}catch(e){}
+  var s=text.indexOf('{'),e=text.lastIndexOf('}');
+  if(s>=0&&e>s){var body=text.slice(s+1,e),cfg={},re=/([A-Za-z0-9_]+)\s*:\s*["'`]([^"'`]*)["'`]/g,m;
+    while((m=re.exec(body))){cfg[m[1]]=m[2];}
+    if(cfg.apiKey)return cfg;}
+  return null;
+}
+function initFirebase(){
+  var cfg=_cfgFromFile()||_cfgFromHash()||_cfgFromStore();
+  if(!cfg)return false;
+  if(!cfg.databaseURL&&cfg.projectId){cfg.databaseURL='https://'+cfg.projectId+'-default-rtdb.europe-west1.firebasedatabase.app';}
+  _cfgSave(cfg);
+  if(/cfg=/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+  try{
+    firebase.initializeApp(cfg);
+    db=firebase.database();
+    FB_OK=true; window._activeCfg=cfg;
+    return true;
+  }catch(e){console.error('Firebase init',e);return false;}
+}
+/* Link pentru echipă — duce config-ul mai departe ca agenții să nu lipească nimic */
+function teamLink(){var cfg=window._activeCfg||_cfgFromStore();if(!cfg)return location.href;return location.origin+location.pathname+'#cfg='+_b64urlEnc(JSON.stringify(cfg));}
+function copyTeamLink(){var url=teamLink();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast('Link copiat! Trimite-l echipei.');},function(){window.prompt('Copiază link-ul pentru echipă:',url);});}else{window.prompt('Copiază link-ul pentru echipă:',url);}}
+function listen(){
+  db.ref('users').on('value',function(s){DATA.users=s.val()||{};bootstrapAdmin();if(currentUser)render();refreshLoginHint();});
+  db.ref('campaigns').on('value',function(s){DATA.campaigns=s.val()||{};if(currentUser)render();});
+  db.ref('clients').on('value',function(s){DATA.clients=s.val()||{};if(currentUser)render();});
+}
+function saveUser(u){return db.ref('users/'+u.id).set(u);}
+function saveCampaign(c){return db.ref('campaigns/'+c.id).set(c);}
+function saveClient(c){return db.ref('clients/'+c.id).set(c);}
+function delNode(path){return db.ref(path).remove();}
+
+/* Dacă nu există niciun user, creăm un manager implicit */
+function bootstrapAdmin(){
+  if(!FB_OK)return;
+  if(Object.keys(DATA.users).length===0 && !window._bootDone){
+    window._bootDone=true;
+    var m={id:uid(),username:'iurek.ciurar',password:'global1',name:'Iurek Ciurar',role:'manager',createdAt:new Date().toISOString()};
+    saveUser(m);
+  }
+}
+function refreshLoginHint(){
+  var h=document.getElementById('loginHint');
+  if(!h)return;
+  if(FB_OK && Object.keys(DATA.users).length<=1 && DATA.users && toArr(DATA.users).some(function(u){return u.username==='iurek.ciurar';})){
+    h.innerHTML='Primul cont: <b>iurek.ciurar</b> / <b>global1</b> — schimbă parola după.';
+  }else h.innerHTML='';
+}
+
+/* ============ AUTH ============ */
+function doLogin(){
+  var u=document.getElementById('loginUser').value.trim().toLowerCase();
+  var p=document.getElementById('loginPass').value;
+  var err=document.getElementById('loginError');
+  err.style.display='none';
+  if(!FB_OK){err.textContent='Firebase neconfigurat. Vezi ecranul de configurare.';err.style.display='block';return;}
+  var found=toArr(DATA.users).find(function(x){return (x.username||'').toLowerCase()===u && x.password===p;});
+  if(!found){err.textContent='Utilizator sau parolă greșită.';err.style.display='block';return;}
+  currentUser=found;
+  try{sessionStorage.setItem('gtb2c_uid',found.id);}catch(e){}
+  showApp();
+}
+function logout(){currentUser=null;try{sessionStorage.removeItem('gtb2c_uid');}catch(e){}document.getElementById('app').style.display='none';document.getElementById('loginScreen').style.display='flex';}
+function tryResume(){try{var id=sessionStorage.getItem('gtb2c_uid');if(id&&DATA.users[id]){currentUser=DATA.users[id];showApp();}}catch(e){}}
+
+function showApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('uwho').innerHTML='<b>'+esc(currentUser.name)+'</b> · '+roleLabel(currentUser.role);
+  currentTab=null;
+  render();
+}
+function roleLabel(r){return r==='manager'?'Manager':r==='tl'?'Team Leader':'Agent';}
+function isMgr(){return currentUser&&currentUser.role==='manager';}
+function isMgrOrTL(){return currentUser&&(currentUser.role==='manager'||currentUser.role==='tl');}
+
+/* ============ TABS + RENDER ============ */
+function tabsFor(){
+  if(isMgrOrTL()){
+    var t=[{id:'campaigns',label:'🎯 Campanii'},{id:'reports',label:'📊 Rapoarte'}];
+    if(isMgr())t.push({id:'users',label:'👥 Utilizatori'});
+    return t;
+  }
+  return [{id:'work',label:'📞 Clienții mei'}];
+}
+function render(){
+  var tabs=tabsFor();
+  if(!currentTab||!tabs.find(function(t){return t.id===currentTab;}))currentTab=tabs[0].id;
+  var tb=document.getElementById('tabs');
+  tb.innerHTML=tabs.map(function(t){return '<button class="tab'+(t.id===currentTab?' active':'')+'" onclick="go(\''+t.id+'\')">'+t.label+'</button>';}).join('');
+  var c=document.getElementById('content');
+  if(currentTab==='campaigns')c.innerHTML=renderCampaigns();
+  else if(currentTab==='reports')c.innerHTML=renderReports();
+  else if(currentTab==='users')c.innerHTML=renderUsers();
+  else if(currentTab==='work')c.innerHTML=renderWork();
+}
+function go(t){currentTab=t;render();}
+
+/* ============ CLIENTS HELPERS ============ */
+function clientsOf(campId){return toArr(DATA.clients).filter(function(c){return String(c.campaignId)===String(campId);});}
+function allClients(){return toArr(DATA.clients);}
+function campStats(campId){
+  var cs=clientsOf(campId); var o={total:cs.length}; o['']=0; STATUSES.forEach(function(s){o[s.id]=0;});
+  cs.forEach(function(c){var s=c.status||'';o[s]=(o[s]||0)+1;});
+  o.alocat=cs.filter(function(c){return c.assignedTo;}).length;
+  o.lucrat=cs.filter(function(c){return c.status;}).length;
+  return o;
+}
+
+/* ============ CAMPANII (manager/tl) ============ */
+function renderCampaigns(){
+  var camps=toArr(DATA.campaigns).sort(function(a,b){return new Date(b.createdAt||0)-new Date(a.createdAt||0);});
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;">';
+  h+='<div><h2>🎯 Campanii</h2><div class="sub">Creează o campanie, urcă clienți și alocă-i agenților.</div></div>';
+  h+='<button class="btn btn-primary" onclick="openNewCampaign()">+ Campanie nouă</button></div></div>';
+  if(camps.length===0){h+='<div class="panel empty"><div class="ico">🎯</div><h3>Nicio campanie</h3><p>Apasă „Campanie nouă" ca să începi.</p></div>';return h;}
+  camps.forEach(function(c){
+    var s=campStats(c.id);
+    h+='<div class="panel">';
+    h+='<div class="row" style="justify-content:space-between;">';
+    h+='<div><div style="font-size:16px;font-weight:800;">'+esc(c.name)+'</div><div class="muted" style="font-size:12px;margin-top:2px;">'+s.total+' clienți · creată '+fmtDT(c.createdAt)+'</div></div>';
+    h+='<div class="row">';
+    h+='<button class="btn btn-sm" onclick="openUpload(\''+c.id+'\')">📤 Urcă clienți</button>';
+    h+='<button class="btn btn-sm" onclick="openCampaignAgents(\''+c.id+'\')">👥 Agenți</button>';
+    h+='<button class="btn btn-sm" onclick="openCampaign(\''+c.id+'\')">📂 Deschide</button>';
+    if(isMgr())h+='<button class="btn btn-sm btn-ghost" onclick="deleteCampaign(\''+c.id+'\')">🗑️</button>';
+    h+='</div></div>';
+    // agenți alocați pe campanie
+    var cagents=(c.agents||[]).map(function(id){return DATA.users[id];}).filter(Boolean);
+    h+='<div style="margin-top:10px;font-size:13px;">👥 Agenți alocați: '+(cagents.length?cagents.map(function(a){return '<span class="chip" style="background:var(--accent-50);color:var(--accent-600);margin-right:4px;">'+esc(a.name)+'</span>';}).join(''):'<span class="muted">niciunul — apasă „Agenți"</span>')+'</div>';
+    h+='<div class="grid-stats" style="margin-top:14px;">';
+    h+=statCard(s.total,'Total','var(--text)');
+    h+=statCard(s['']||0,'De sunat','var(--text-2)');
+    h+=statCard(s.alocat,'Alocați','var(--blue)');
+    h+=statCard(s.vandut||0,'Vândut','var(--green)');
+    h+=statCard(s.lucrat,'Lucrați','var(--accent-600)');
+    h+='</div></div>';
+  });
+  return h;
+}
+function statCard(n,l,color){return '<div class="stat"><div class="n" style="color:'+(color||'var(--text)')+'">'+n+'</div><div class="l">'+l+'</div></div>';}
+function openCampaignAgents(campId){
+  var c=DATA.campaigns[campId]; if(!c)return;
+  var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
+  var cur=c.agents||[];
+  if(agents.length===0){modal('👥 Agenți — '+esc(c.name),'<div class="muted">Nu există agenți. Creează-i întâi din „Utilizatori".</div><div class="row" style="justify-content:flex-end;margin-top:10px;"><button class="btn" onclick="closeModal()">Închide</button></div>');return;}
+  var h='<div class="muted" style="font-size:13px;margin-bottom:10px;">Bifează agenții care lucrează această campanie. Ei vor putea trage clienți din ea.</div>';
+  h+='<div style="display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto;">';
+  agents.forEach(function(a){h+='<label style="display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;cursor:pointer;"><input type="checkbox" class="cagcb" value="'+a.id+'"'+(cur.indexOf(a.id)!==-1?' checked':'')+' style="width:18px;height:18px;"> <span style="font-weight:600;">'+esc(a.name)+'</span></label>';});
+  h+='</div>';
+  h+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="saveCampaignAgents(\''+campId+'\')">Salvează</button></div>';
+  modal('👥 Agenți — '+esc(c.name),h);
+}
+function saveCampaignAgents(campId){
+  var ids=Array.prototype.slice.call(document.querySelectorAll('.cagcb:checked')).map(function(x){return x.value;});
+  db.ref('campaigns/'+campId+'/agents').set(ids).then(function(){closeModal();toast('Agenți alocați: '+ids.length);});
+}
+
+function openNewCampaign(){
+  modal('Campanie nouă','<div class="field"><label>Nume campanie</label><input id="ncName" placeholder="ex: Campanie Decembrie B2C"></div>'+
+    '<div class="row" style="justify-content:flex-end;margin-top:8px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="createCampaign()">Creează</button></div>');
+  setTimeout(function(){var e=document.getElementById('ncName');if(e)e.focus();},60);
+}
+function createCampaign(){
+  var name=(document.getElementById('ncName').value||'').trim();
+  if(!name){toast('Scrie un nume.');return;}
+  var c={id:uid(),name:name,createdAt:new Date().toISOString(),createdBy:currentUser.name};
+  saveCampaign(c).then(function(){closeModal();toast('Campanie creată.');});
+}
+function deleteCampaign(id){
+  var s=campStats(id);
+  if(!confirm('Ștergi campania și cei '+s.total+' clienți ai ei? Ireversibil.'))return;
+  clientsOf(id).forEach(function(c){delNode('clients/'+c.id);});
+  delNode('campaigns/'+id).then(function(){toast('Campanie ștearsă.');});
+}
+
+/* ===== UPLOAD CSV/Excel (coloane flexibile) ===== */
+function openUpload(campId){
+  var c=DATA.campaigns[campId];
+  modal('📤 Urcă clienți — '+esc(c.name),
+    '<div class="muted" style="font-size:13px;margin-bottom:10px;">Acceptă CSV (sau Excel salvat ca CSV). Prima linie = capete de coloană. Detectez singur numele și telefonul; restul coloanelor le păstrez ca detalii.</div>'+
+    '<input type="file" id="upFile" accept=".csv,text/csv,text/plain" onchange="previewUpload(\''+campId+'\')" style="margin-bottom:12px;">'+
+    '<div id="upPreview"></div>');
+}
+function detectDelim(line){var c=(line.match(/,/g)||[]).length,s=(line.match(/;/g)||[]).length,t=(line.match(/\t/g)||[]).length;if(t>=c&&t>=s)return '\t';if(s>=c)return ';';return ',';}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  var lines=text.split(/\r\n|\n|\r/).filter(function(l){return l.trim().length;});
+  if(!lines.length)return {headers:[],rows:[]};
+  var delim=detectDelim(lines[0]);
+  function splitLine(line){
+    var out=[],cur='',q=false;
+    for(var i=0;i<line.length;i++){var ch=line[i];
+      if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+      else{if(ch==='"')q=true;else if(ch===delim){out.push(cur);cur='';}else cur+=ch;}
+    }
+    out.push(cur);return out.map(function(x){return x.trim();});
+  }
+  var headers=splitLine(lines[0]);
+  var rows=[];
+  for(var i=1;i<lines.length;i++){var vals=splitLine(lines[i]);var o={};headers.forEach(function(hh,j){o[hh]=vals[j]!=null?vals[j]:'';});rows.push(o);}
+  return {headers:headers,rows:rows};
+}
+function guessPhone(headers,row){
+  var hk=headers.find(function(h){return /tel|phone|mobil|gsm|nr\.?\s*tel|telefon|număr|numar/i.test(h);});
+  if(hk&&row[hk])return {key:hk,val:row[hk]};
+  for(var i=0;i<headers.length;i++){var v=String(row[headers[i]]||'').replace(/\s/g,'');if(/^(\+?4?0?7\d{8}|0\d{9})$/.test(v))return {key:headers[i],val:row[headers[i]]};}
+  return null;
+}
+function guessName(headers,row){
+  var hk=headers.find(function(h){return /nume|name|client|denumire|persoan|contact/i.test(h);});
+  if(hk&&row[hk])return {key:hk,val:row[hk]};
+  return {key:headers[0],val:row[headers[0]]};
+}
+function previewUpload(campId){
+  var f=document.getElementById('upFile').files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    var parsed=parseCSV(e.target.result);
+    window._upParsed=parsed; window._upCamp=campId;
+    if(!parsed.rows.length){document.getElementById('upPreview').innerHTML='<div style="color:var(--red);">Fișier gol sau necitibil.</div>';return;}
+    var sample=parsed.rows[0];
+    var ph=guessPhone(parsed.headers,sample), nm=guessName(parsed.headers,sample);
+    var h='<div class="panel" style="box-shadow:none;margin:0 0 12px;"><div style="font-weight:700;margin-bottom:6px;">'+parsed.rows.length+' clienți · '+parsed.headers.length+' coloane</div>';
+    h+='<div style="font-size:12px;" class="muted">Coloane: '+parsed.headers.map(esc).join(' · ')+'</div>';
+    h+='<div style="margin-top:8px;font-size:13px;">Nume → <b>'+esc(nm?nm.key:'?')+'</b> &nbsp; | &nbsp; Telefon → <b>'+(ph?esc(ph.key):'<span style=\'color:var(--red)\'>nedetectat</span>')+'</b></div>';
+    h+='<div class="tablewrap" style="margin-top:10px;max-height:180px;overflow:auto;"><table><thead><tr>'+parsed.headers.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+
+       parsed.rows.slice(0,4).map(function(row){return '<tr>'+parsed.headers.map(function(x){return '<td>'+esc(row[x])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+    h+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="doImport()">Importă '+parsed.rows.length+' clienți</button></div></div>';
+    document.getElementById('upPreview').innerHTML=h;
+  };
+  r.readAsText(f,'UTF-8');
+}
+function doImport(){
+  var parsed=window._upParsed, campId=window._upCamp;
+  if(!parsed||!parsed.rows.length)return;
+  var updates={}; var n=0;
+  parsed.rows.forEach(function(row){
+    var ph=guessPhone(parsed.headers,row), nm=guessName(parsed.headers,row);
+    var id=uid()+(n++);
+    updates['clients/'+id]={
+      id:id, campaignId:campId,
+      name:(nm&&nm.val)||'(fără nume)',
+      phone:(ph&&ph.val)||'',
+      fields:row,
+      status:'', assignedTo:null, callbackAt:null, notes:[], history:[],
+      createdAt:new Date().toISOString()
+    };
+  });
+  db.ref().update(updates).then(function(){closeModal();toast(n+' clienți importați.');});
+}
+
+/* ===== DESCHIDE CAMPANIE (tabel + alocare) ===== */
+function openCampaign(campId){
+  _filters.campStatus='all'; _filters.campAgent='all'; _filters.campQ=''; _filters.campSel=[];
+  currentTab='_campDetail'; window._openCamp=campId;
+  document.getElementById('tabs').innerHTML='<button class="tab" onclick="go(\'campaigns\')">← Campanii</button><button class="tab active">📂 '+esc(DATA.campaigns[campId].name)+'</button>';
+  document.getElementById('content').innerHTML=renderCampaignDetail(campId);
+}
+function renderCampaignDetail(campId){
+  var c=DATA.campaigns[campId]; if(!c)return '';
+  var cs=clientsOf(campId);
+  var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
+  var s=campStats(campId);
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;"><div><h2>'+esc(c.name)+'</h2><div class="sub">'+s.total+' clienți · '+s.alocat+' alocați · '+s.lucrat+' lucrați</div></div>';
+  h+='<div class="row"><button class="btn btn-sm" onclick="openUpload(\''+campId+'\')">📤 Urcă</button><button class="btn btn-sm" onclick="exportCampaign(\''+campId+'\')">📥 Export CSV</button></div></div>';
+  h+='<div class="grid-stats" style="margin-top:14px;">'+statCard(s['']||0,'De sunat','var(--text-2)')+STATUSES.map(function(st){return statCard(s[st.id]||0,st.label,st.color);}).join('')+'</div></div>';
+
+  // bara alocare
+  h+='<div class="panel"><div class="row">';
+  h+='<span style="font-weight:700;">Alocă selectații →</span>';
+  h+='<select id="allocAgent" style="padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;"><option value="">— agent —</option>'+agents.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>';}).join('')+'</select>';
+  h+='<button class="btn btn-sm btn-primary" onclick="allocSelected(\''+campId+'\')">Alocă</button>';
+  h+='<button class="btn btn-sm btn-ghost" onclick="allocSelected(\''+campId+'\',true)">Dezalocă</button>';
+  h+='<span class="muted" id="selCount" style="font-size:12px;">0 selectați</span>';
+  h+='</div>';
+  // filtre
+  h+='<div class="row" style="margin-top:12px;">';
+  h+='<select onchange="_filters.campStatus=this.value;rerenderCamp(\''+campId+'\')" style="padding:7px 10px;border:1px solid var(--border-strong);border-radius:9px;">'+
+     '<option value="all">Toate statusurile</option><option value="">De sunat</option>'+STATUSES.map(function(st){return '<option value="'+st.id+'"'+(_filters.campStatus===st.id?' selected':'')+'>'+st.label+'</option>';}).join('')+'</select>';
+  h+='<select onchange="_filters.campAgent=this.value;rerenderCamp(\''+campId+'\')" style="padding:7px 10px;border:1px solid var(--border-strong);border-radius:9px;">'+
+     '<option value="all">Toți agenții</option><option value="none">Nealocați</option>'+agents.map(function(a){return '<option value="'+a.id+'"'+(String(_filters.campAgent)===String(a.id)?' selected':'')+'>'+esc(a.name)+'</option>';}).join('')+'</select>';
+  h+='<input placeholder="Caută nume/telefon..." value="'+esc(_filters.campQ||'')+'" oninput="_filters.campQ=this.value;clearTimeout(window._cq);window._cq=setTimeout(function(){rerenderCamp(\''+campId+'\')},300)" style="padding:7px 10px;border:1px solid var(--border-strong);border-radius:9px;min-width:200px;">';
+  h+='</div></div>';
+
+  h+='<div class="panel" style="padding:0;" id="campTableWrap">'+renderCampTable(campId)+'</div>';
+  return h;
+}
+function rerenderCamp(campId){
+  var w=document.getElementById('campTableWrap');
+  if(w)w.innerHTML=renderCampTable(campId);
+  updateSelCount();
+}
+function renderCampTable(campId){
+  var cs=clientsOf(campId);
+  var fS=_filters.campStatus, fA=_filters.campAgent, q=(_filters.campQ||'').toLowerCase().trim();
+  if(fS!=='all')cs=cs.filter(function(c){return (c.status||'')===fS;});
+  if(fA==='none')cs=cs.filter(function(c){return !c.assignedTo;});
+  else if(fA&&fA!=='all')cs=cs.filter(function(c){return String(c.assignedTo)===String(fA);});
+  if(q)cs=cs.filter(function(c){return ((c.name||'')+' '+(c.phone||'')).toLowerCase().indexOf(q)!==-1;});
+  cs.sort(function(a,b){return new Date(b.createdAt||0)-new Date(a.createdAt||0);});
+  var extraCols=[]; // câteva coloane din fields în plus față de nume/telefon
+  var sample=cs[0]||clientsOf(campId)[0];
+  if(sample&&sample.fields){Object.keys(sample.fields).forEach(function(k){var v=String(sample.fields[k]||'');if(extraCols.length<3 && !/tel|phone|mobil|nume|name|client|denumire/i.test(k))extraCols.push(k);});}
+  var h='<div class="tablewrap" style="border:none;max-height:560px;overflow:auto;"><table><thead><tr>';
+  h+='<th style="width:30px;"><input type="checkbox" onclick="toggleAllSel(this,\''+campId+'\')"></th><th>Nume</th><th>Telefon</th>'+extraCols.map(function(k){return '<th>'+esc(k)+'</th>';}).join('')+'<th>Status</th><th>Agent</th></tr></thead><tbody>';
+  cs.slice(0,500).forEach(function(c){
+    var ag=c.assignedTo?DATA.users[c.assignedTo]:null;
+    h+='<tr>';
+    h+='<td><input type="checkbox" class="selcb" value="'+c.id+'" onchange="updateSelCount()"></td>';
+    h+='<td style="font-weight:600;">'+esc(c.name)+'</td>';
+    h+='<td>'+(c.phone?esc(c.phone):'<span class="muted">-</span>')+'</td>';
+    h+=extraCols.map(function(k){return '<td>'+esc((c.fields&&c.fields[k])||'')+'</td>';}).join('');
+    h+='<td>'+fullStatusBadge(c)+(c.callbackAt?'<div style="font-size:11px;color:var(--blue);">📅 '+esc(fmtDT(c.callbackAt))+'</div>':'')+'</td>';
+    h+='<td>'+(ag?esc(ag.name):'<span class="muted">—</span>')+'</td>';
+    h+='</tr>';
+  });
+  if(cs.length===0)h+='<tr><td colspan="9" class="empty" style="padding:30px;">Niciun client.</td></tr>';
+  h+='</tbody></table></div>';
+  if(cs.length>500)h+='<div class="muted" style="padding:8px 12px;font-size:12px;">Se afișează primii 500 din '+cs.length+'. Folosește filtrele.</div>';
+  return h;
+}
+function toggleAllSel(cb,campId){document.querySelectorAll('.selcb').forEach(function(x){x.checked=cb.checked;});updateSelCount();}
+function updateSelCount(){var n=document.querySelectorAll('.selcb:checked').length;var e=document.getElementById('selCount');if(e)e.textContent=n+' selectați';}
+function allocSelected(campId,unassign){
+  var ids=Array.prototype.slice.call(document.querySelectorAll('.selcb:checked')).map(function(x){return x.value;});
+  if(ids.length===0){toast('Selectează clienți.');return;}
+  var agentId=document.getElementById('allocAgent').value;
+  if(!unassign&&!agentId){toast('Alege un agent.');return;}
+  var agent=agentId?DATA.users[agentId]:null;
+  var updates={};
+  ids.forEach(function(id){var c=DATA.clients[id];if(!c)return;updates['clients/'+id+'/assignedTo']=unassign?null:agentId;});
+  db.ref().update(updates).then(function(){toast((unassign?'Dezalocați ':'Alocați ')+ids.length+(agent&&!unassign?(' → '+agent.name):''));rerenderCamp(campId);});
+}
+function exportCampaign(campId){
+  var cs=clientsOf(campId);
+  var cols=['Nume','Telefon','Status','Stadiu vânzare','Agent','Reprogramare','Ultima actualizare'];
+  var rows=[cols];
+  cs.forEach(function(c){var ag=c.assignedTo?DATA.users[c.assignedTo]:null;var m=stMeta(c.status);var sm=(c.status==='vandut'&&c.saleStage)?saleMeta(c.saleStage):null;rows.push([c.name||'',c.phone||'',m?m.label:(c.status||'De sunat'),sm?sm.label:'',ag?ag.name:'',c.callbackAt?fmtDT(c.callbackAt):'',c.statusAt?fmtDT(c.statusAt):'']);});
+  var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='b2c_'+(DATA.campaigns[campId].name||'camp').replace(/\s+/g,'_')+'.csv';a.click();
+}
+
+/* ============ AGENT: CLIENȚII MEI ============ */
+function myClients(){return allClients().filter(function(c){return String(c.assignedTo)===String(currentUser.id);});}
+function myCampaigns(){return toArr(DATA.campaigns).filter(function(c){return (c.agents||[]).map(String).indexOf(String(currentUser.id))!==-1;});}
+function poolClients(){
+  var campIds=myCampaigns().map(function(c){return String(c.id);});
+  return allClients().filter(function(c){return !c.assignedTo && !c.status && campIds.indexOf(String(c.campaignId))!==-1;});
+}
+function renderWork(){
+  var mine=myClients();
+  var f=(_filters.workStatus!=null)?_filters.workStatus:'';
+  var counts={all:mine.length};counts['']=0;STATUSES.forEach(function(s){counts[s.id]=0;});
+  mine.forEach(function(c){var s=c.status||'';counts[s]=(counts[s]||0)+1;});
+  // programări scadente
+  var now=Date.now();
+  var due=mine.filter(function(c){return c.status==='programare'&&c.callbackAt&&new Date(c.callbackAt).getTime()<=now;});
+  var myCamps=myCampaigns();
+  var pool=poolClients();
+
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;"><div><h2>📞 Clienții mei</h2><div class="sub">Trage un client din campaniile tale, codează-l, apoi ia următorul.</div></div>';
+  h+='<div class="row">';
+  h+='<select id="poolCamp" style="padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;"><option value="">Toate campaniile mele</option>'+myCamps.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('')+'</select>';
+  h+='<button class="btn btn-primary" onclick="takeFromPool()"'+(pool.length===0?' disabled style="opacity:.5;"':'')+'>📥 Ia un client ('+pool.length+')</button>';
+  h+='</div></div>';
+  if(myCamps.length===0){h+='<div style="margin-top:12px;background:var(--amber-bg);border:1px solid var(--amber);border-radius:10px;padding:10px 14px;font-weight:700;color:var(--amber);">⚠️ Nu ești alocat la nicio campanie. Managerul trebuie să te aloce.</div>';}
+  h+='</div>';
+
+  // chips
+  h+='<div class="panel"><div class="row">';
+  function chip(id,label,n,color){var a=(f===id);return '<button class="chipbtn'+(a?' active':'')+'" style="'+(a?'background:'+(color||'var(--accent)')+';border-color:'+(color||'var(--accent)')+';':'')+'" onclick="_filters.workStatus=\''+id+'\';render()">'+label+' '+n+'</button>';}
+  h+=chip('','De sunat',counts['']||0,'var(--text-2)');
+  h+=chip('all','Toți',counts.all,'var(--accent)');
+  STATUSES.forEach(function(s){h+=chip(s.id,s.label,counts[s.id]||0,s.color);});
+  h+='</div></div>';
+
+  // 📅 Programări scadente — vin ÎN FAȚĂ la data+ora lor (regula Vodafone)
+  if(due.length){
+    due.sort(function(a,b){return new Date(a.callbackAt||0)-new Date(b.callbackAt||0);});
+    h+='<div class="panel" style="border:2px solid var(--blue);background:var(--blue-bg);">';
+    h+='<div style="font-weight:800;color:var(--blue);font-size:15px;margin-bottom:12px;">📅 De sunat ACUM — programări scadente ('+due.length+')</div>';
+    due.forEach(function(c){h+=clientCard(c);});
+    h+='</div>';
+  }
+  var dueIds={};due.forEach(function(c){dueIds[c.id]=1;});
+
+  var list=mine.slice().filter(function(c){return !dueIds[c.id];});
+  if(f!=='all')list=list.filter(function(c){return (c.status||'')===f;});
+  list.sort(function(a,b){return new Date(b.createdAt||0)-new Date(a.createdAt||0);});
+  if(list.length===0&&!due.length){h+='<div class="panel empty"><div class="ico">📞</div><h3>Niciun client</h3><p>'+(pool.length?'Apasă „Ia un client" ca să începi.':'Nu ai clienți în această categorie.')+'</p></div>';return h;}
+  list.forEach(function(c){h+=clientCard(c);});
+  return h;
+}
+function clientCard(c){
+  var h='<div class="card">';
+  h+='<div class="hd"><div><div style="font-weight:800;font-size:15px;">'+esc(c.name)+'</div>';
+  h+='<div class="muted" style="font-size:12px;margin-top:2px;">'+(c.phone?'📱 <a href="tel:'+esc(c.phone)+'" style="font-weight:700;text-decoration:none;">'+esc(c.phone)+'</a>':'fără telefon')+'</div></div>';
+  h+='<div>'+fullStatusBadge(c)+'</div></div>';
+  // alte câmpuri
+  if(c.fields){
+    var extra=Object.keys(c.fields).filter(function(k){var v=c.fields[k];return v&&!/tel|phone|mobil|nume|name|client|denumire/i.test(k);}).slice(0,6);
+    if(extra.length){h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;" class="muted">'+extra.map(function(k){return '<span><b style="color:var(--text-2);">'+esc(k)+':</b> '+esc(c.fields[k])+'</span>';}).join('')+'</div>';}
+  }
+  if(c.callbackAt&&c.status==='programare'){h+='<div style="font-size:12px;color:var(--blue);margin-top:8px;font-weight:700;">📅 Programare: '+esc(fmtDT(c.callbackAt))+'</div>';}
+  // status buttons
+  h+='<div class="statusbtns">';
+  STATUSES.forEach(function(s){var on=(c.status===s.id);h+='<button onclick="setStatus(\''+c.id+'\',\''+s.id+'\')" style="border-color:'+s.color+';background:'+(on?s.color:'transparent')+';color:'+(on?'#fff':s.color)+';">'+s.label+'</button>';});
+  h+='</div>';
+  // sub-status Vândut (stadiul vânzării)
+  if(c.status==='vandut'){
+    h+='<div style="margin-top:10px;background:var(--green-bg);border:1px solid var(--green);border-radius:9px;padding:10px;">';
+    h+='<div style="font-size:12px;font-weight:800;color:var(--green);margin-bottom:8px;">✅ Stadiu vânzare</div>';
+    h+='<div class="statusbtns">';
+    SALE_STAGES.forEach(function(s){var on=(c.saleStage===s.id);h+='<button onclick="setSaleStage(\''+c.id+'\',\''+s.id+'\')" style="border-color:'+s.color+';background:'+(on?s.color:'transparent')+';color:'+(on?'#fff':s.color)+';">'+s.label+'</button>';});
+    h+='</div>';
+    h+='<div style="margin-top:8px;"><textarea id="sn-'+c.id+'" placeholder="Notiță pentru stadiu (scrie, apoi apasă stadiul)..." style="width:100%;min-height:38px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:8px;"></textarea></div>';
+    if(c.saleNotes){
+      var sk=Object.keys(c.saleNotes);
+      if(sk.length){h+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">'+sk.map(function(k){var sm=saleMeta(k);var n=c.saleNotes[k];return '<div style="font-size:12px;background:#fff;border:1px solid var(--border);padding:6px 10px;border-radius:6px;"><b style="color:'+(sm?sm.color:'var(--text-2)')+';">'+(sm?sm.label:k)+':</b> „'+esc(n.text)+'" <span class="muted">— '+esc(fmtDT(n.at))+'</span></div>';}).join('')+'</div>';}
+    }
+    h+='</div>';
+  }
+  // programare calendar (status Programare)
+  if(stSchedule(c.status)){
+    h+='<div class="row" style="margin-top:10px;background:var(--blue-bg);border:1px solid var(--blue);border-radius:9px;padding:8px 10px;">';
+    h+='<span style="font-size:12px;font-weight:700;color:var(--blue);">📅 Programare:</span>';
+    h+='<input type="datetime-local" id="cb-'+c.id+'" value="'+toLocalInput(c.callbackAt)+'" style="padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;">';
+    h+='<button class="btn btn-sm btn-primary" onclick="saveCallback(\''+c.id+'\')">Salvează</button>';
+    h+='</div>';
+  }
+  // notițe
+  h+='<div style="margin-top:10px;"><textarea id="nt-'+c.id+'" placeholder="Notiță..." style="width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;"></textarea>';
+  h+='<button class="btn btn-sm" style="margin-top:6px;" onclick="addNote(\''+c.id+'\')">💾 Notiță</button></div>';
+  var notes=(c.notes&&c.notes.length)?c.notes:[];
+  if(notes.length){h+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">'+notes.slice().reverse().slice(0,5).map(function(n){return '<div style="font-size:12px;background:var(--bg);padding:6px 10px;border-radius:6px;">„'+esc(n.text)+'" <span class="muted">— '+esc(fmtDT(n.at))+'</span></div>';}).join('')+'</div>';}
+  h+='</div>';
+  return h;
+}
+function takeFromPool(){
+  var campId=document.getElementById('poolCamp').value;
+  var pool=poolClients();
+  if(campId)pool=pool.filter(function(c){return String(c.campaignId)===String(campId);});
+  if(pool.length===0){toast('Nu mai sunt clienți în pool.');return;}
+  var c=pool[0];
+  db.ref('clients/'+c.id+'/assignedTo').set(currentUser.id).then(function(){toast('Client preluat: '+c.name);_filters.workStatus='';render();});
+}
+function setStatus(id,st){
+  var c=DATA.clients[id];if(!c)return;
+  var now=new Date().toISOString();
+  var upd={};
+  upd['clients/'+id+'/status']=st;
+  upd['clients/'+id+'/statusAt']=now;
+  upd['clients/'+id+'/statusBy']=currentUser.name;
+  if(st!=='vandut'){upd['clients/'+id+'/saleStage']=null;}
+  var hist=(c.history||[]).slice();hist.push({at:now,by:currentUser.name,action:'Status: '+(stMeta(st)?stMeta(st).label:st)});
+  upd['clients/'+id+'/history']=hist;
+  // Mută clientul, în timp real, în bucket-ul statusului (nu rămâne în lista curentă / „Toți").
+  if(currentTab==='work'){
+    if(st==='vandut'||st==='programare'){_filters.workStatus=st;} // are urmări (sub-status / calendar) → arată bucket-ul lui ca să completezi pe loc
+    else {_filters.workStatus='';} // status final → înapoi la coada „De sunat", clientul iese din listă, urmează următorul
+  }
+  db.ref().update(upd).then(function(){render();});
+}
+function setSaleStage(id,stage){
+  var c=DATA.clients[id];if(!c)return;
+  var now=new Date().toISOString();
+  var upd={};
+  upd['clients/'+id+'/saleStage']=stage;
+  upd['clients/'+id+'/saleStageAt']=now;
+  upd['clients/'+id+'/saleStageBy']=currentUser.name;
+  var el=document.getElementById('sn-'+id);
+  var note=(el&&el.value&&el.value.trim())?el.value.trim():'';
+  var sm=saleMeta(stage);
+  if(note){
+    var sn={};if(c.saleNotes){for(var k in c.saleNotes){if(Object.prototype.hasOwnProperty.call(c.saleNotes,k))sn[k]=c.saleNotes[k];}}
+    sn[stage]={text:note,at:now,by:currentUser.name};
+    upd['clients/'+id+'/saleNotes']=sn;
+  }
+  var hist=(c.history||[]).slice();hist.push({at:now,by:currentUser.name,action:'Vândut → '+(sm?sm.label:stage)+(note?(' · '+note):'')});
+  upd['clients/'+id+'/history']=hist;
+  db.ref().update(upd).then(function(){render();});
+}
+function saveCallback(id){
+  var el=document.getElementById('cb-'+id);if(!el||!el.value){toast('Alege data și ora.');return;}
+  db.ref('clients/'+id+'/callbackAt').set(el.value).then(function(){toast('Programare salvată.');render();});
+}
+function addNote(id){
+  var el=document.getElementById('nt-'+id);if(!el)return;var t=el.value.trim();if(!t){toast('Scrie o notiță.');return;}
+  var c=DATA.clients[id];var notes=(c.notes||[]).slice();notes.push({at:new Date().toISOString(),by:currentUser.name,text:t});
+  db.ref('clients/'+id+'/notes').set(notes).then(function(){render();});
+}
+
+/* ============ RAPOARTE ============ */
+function renderReports(){
+  var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
+  var all=allClients();
+  var h='<div class="panel"><h2>📊 Rapoarte</h2><div class="sub">Activitatea pe agenți și statusuri.</div>';
+  // total pe status
+  var tot={total:all.length};tot['']=0;STATUSES.forEach(function(s){tot[s.id]=0;});all.forEach(function(c){tot[c.status||'']=(tot[c.status||'']||0)+1;});
+  h+='<div class="grid-stats" style="margin-top:8px;">'+statCard(tot.total,'Total clienți','var(--text)')+statCard(tot['']||0,'De sunat','var(--text-2)')+STATUSES.map(function(s){return statCard(tot[s.id]||0,s.label,s.color);}).join('')+'</div></div>';
+  // tabel pe agenți
+  h+='<div class="panel" style="padding:0;"><div class="tablewrap" style="border:none;"><table><thead><tr><th>Agent</th><th>Alocați</th><th>De sunat</th>'+STATUSES.map(function(s){return '<th>'+s.label+'</th>';}).join('')+'<th>Lucrați</th></tr></thead><tbody>';
+  agents.forEach(function(a){
+    var cs=all.filter(function(c){return String(c.assignedTo)===String(a.id);});
+    var o={};o['']=0;STATUSES.forEach(function(s){o[s.id]=0;});cs.forEach(function(c){o[c.status||'']=(o[c.status||'']||0)+1;});
+    var lucrat=cs.filter(function(c){return c.status;}).length;
+    h+='<tr><td style="font-weight:700;">'+esc(a.name)+'</td><td>'+cs.length+'</td><td>'+(o['']||0)+'</td>'+STATUSES.map(function(s){return '<td'+(s.id==='vandut'?' style="color:var(--green);font-weight:700;"':'')+'>'+(o[s.id]||0)+'</td>';}).join('')+'<td>'+lucrat+'</td></tr>';
+  });
+  if(agents.length===0)h+='<tr><td colspan="9" class="empty" style="padding:24px;">Niciun agent. Creează din Utilizatori.</td></tr>';
+  h+='</tbody></table></div></div>';
+  return h;
+}
+
+/* ============ UTILIZATORI (manager) ============ */
+function renderUsers(){
+  var users=toArr(DATA.users).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>👥 Utilizatori</h2><div class="sub">Manageri, team leaderi și agenți.</div></div><div class="row"><button class="btn" onclick="copyTeamLink()">🔗 Link echipă</button><button class="btn btn-primary" onclick="openUserForm()">+ Utilizator</button></div></div></div>';
+  h+='<div class="panel" style="background:var(--accent-50);border-color:var(--accent);"><div style="font-size:13px;color:var(--text-2);"><b>🔗 Link echipă:</b> trimite-l agenților/TL ca să intre direct, fără să configureze nimic. Îl copiezi cu butonul de sus. Ei salvează link-ul și de atunci intră normal cu userul și parola.</div></div>';
+  h+='<div class="panel" style="padding:0;"><div class="tablewrap" style="border:none;"><table><thead><tr><th>Nume</th><th>Utilizator</th><th>Rol</th><th>Acțiuni</th></tr></thead><tbody>';
+  users.forEach(function(u){
+    h+='<tr><td style="font-weight:700;">'+esc(u.name)+'</td><td>'+esc(u.username)+'</td><td>'+roleLabel(u.role)+'</td>';
+    h+='<td><button class="btn btn-sm" onclick="openUserForm(\''+u.id+'\')">✏️</button> '+(u.id!==currentUser.id?'<button class="btn btn-sm btn-ghost" onclick="deleteUser(\''+u.id+'\')">🗑️</button>':'')+'</td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  return h;
+}
+function openUserForm(id){
+  var u=id?DATA.users[id]:{name:'',username:'',password:'',role:'agent'};
+  modal(id?'Editează utilizator':'Utilizator nou',
+    '<div class="field"><label>Nume</label><input id="ufName" value="'+esc(u.name)+'"></div>'+
+    '<div class="field"><label>Utilizator (login)</label><input id="ufUser" value="'+esc(u.username)+'"></div>'+
+    '<div class="field"><label>Parolă</label><input id="ufPass" value="'+esc(u.password)+'"></div>'+
+    '<div class="field"><label>Rol</label><select id="ufRole"><option value="manager"'+(u.role==='manager'?' selected':'')+'>Manager</option><option value="tl"'+(u.role==='tl'?' selected':'')+'>Team Leader</option><option value="agent"'+(u.role==='agent'?' selected':'')+'>Agent</option></select></div>'+
+    '<div class="row" style="justify-content:flex-end;margin-top:8px;"><button class="btn" onclick="closeModal()">Anulează</button><button class="btn btn-primary" onclick="saveUserForm(\''+(id||'')+'\')">Salvează</button></div>');
+}
+function saveUserForm(id){
+  var name=document.getElementById('ufName').value.trim();
+  var username=document.getElementById('ufUser').value.trim().toLowerCase();
+  var password=document.getElementById('ufPass').value;
+  var role=document.getElementById('ufRole').value;
+  if(!name||!username||!password){toast('Completează toate câmpurile.');return;}
+  var dup=toArr(DATA.users).find(function(x){return (x.username||'').toLowerCase()===username && x.id!==id;});
+  if(dup){toast('Utilizatorul există deja.');return;}
+  var u=id?Object.assign({},DATA.users[id]):{id:uid(),createdAt:new Date().toISOString()};
+  u.name=name;u.username=username;u.password=password;u.role=role;
+  saveUser(u).then(function(){closeModal();toast('Salvat.');if(id===currentUser.id)currentUser=u;});
+}
+function deleteUser(id){
+  if(!confirm('Ștergi utilizatorul? Clienții lui rămân, dar nealocați.'))return;
+  // dezalocă clienții lui
+  var updates={};allClients().forEach(function(c){if(String(c.assignedTo)===String(id))updates['clients/'+c.id+'/assignedTo']=null;});
+  updates['users/'+id]=null;
+  db.ref().update(updates).then(function(){toast('Șters.');});
+}
+
+/* ============ MODAL ============ */
+function modal(title,body){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('modal').classList.add('active');}
+function closeModal(){document.getElementById('modal').classList.remove('active');}
+
+/* ============ SETUP SCREEN (dacă Firebase lipsește) ============ */
+function showSetup(){
+  document.getElementById('loginScreen').style.display='none';
+  var el=document.createElement('div');el.className='setup';el.id='setupScreen';
+  el.innerHTML='<div class="panel"><h2>⚙️ Conectează la Firebase</h2>'+
+  '<p class="muted">O faci o singură dată, direct de pe telefon. Pași în <a href="https://console.firebase.google.com" target="_blank">Firebase Console</a>:</p>'+
+  '<ol style="line-height:1.8;font-size:14px;">'+
+  '<li><b>Add project</b> (nume ex. <code>global-trend-b2c</code>).</li>'+
+  '<li><b>Build → Realtime Database → Create Database</b> → regiune <b>Europe (europe-west1)</b> → mod <b>test</b>.</li>'+
+  '<li>Roata dințată → <b>Project settings</b> → jos la <b>Your apps</b> → <b>Web &lt;/&gt;</b> → înregistrează → copiază tot blocul <code>firebaseConfig</code>.</li>'+
+  '</ol>'+
+  '<label style="display:block;font-weight:700;margin:14px 0 6px;">Lipește aici blocul firebaseConfig:</label>'+
+  '<textarea id="cfgPaste" placeholder=\'{ apiKey: "AIza...", authDomain: "...", databaseURL: "...", projectId: "..." }\' style="width:100%;min-height:150px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:10px;font-family:monospace;font-size:13px;"></textarea>'+
+  '<div id="cfgErr" style="color:#c0362c;font-size:13px;margin-top:8px;"></div>'+
+  '<button class="btn btn-primary" style="margin-top:12px;width:100%;" onclick="applyPastedConfig()">🔌 Conectează</button>'+
+  '<p class="muted" style="font-size:12.5px;margin-top:12px;">După conectare, primul login este <b>iurek.ciurar / global1</b> (schimbi parola din Utilizatori).</p></div>';
+  document.body.appendChild(el);
+}
+function applyPastedConfig(){
+  var err=document.getElementById('cfgErr');err.textContent='';
+  var cfg=parsePastedConfig(document.getElementById('cfgPaste').value);
+  if(!cfg){err.textContent='Nu am găsit un config valid. Copiază tot blocul firebaseConfig din consolă și lipește-l aici.';return;}
+  if(!cfg.databaseURL&&cfg.projectId){cfg.databaseURL='https://'+cfg.projectId+'-default-rtdb.europe-west1.firebasedatabase.app';}
+  if(!cfg.databaseURL){err.textContent='Lipsește databaseURL. Creează întâi Realtime Database, apoi copiază din nou config-ul.';return;}
+  _cfgSave(cfg);location.reload();
+}
+
+/* ============ BOOT ============ */
+(function(){
+  document.getElementById('loginPass').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+  if(!initFirebase()){showSetup();return;}
+  listen();
+  // Verifica periodic daca o programare a devenit scadenta -> urca in fata (fara sa intrerupa tastarea)
+  setInterval(function(){
+    if(!currentUser||currentTab!=='work')return;
+    var ae=document.activeElement;if(ae&&['INPUT','TEXTAREA','SELECT'].indexOf(ae.tagName)!==-1)return;
+    var now=Date.now();
+    var dn=myClients().filter(function(c){return c.status==='programare'&&c.callbackAt&&new Date(c.callbackAt).getTime()<=now;}).length;
+    if(dn!==window._lastDueCount){window._lastDueCount=dn;render();}
+  },30000);
+  // încearcă resume după ce vin userii
+  var tries=0;var iv=setInterval(function(){tries++;if(Object.keys(DATA.users).length||tries>20){clearInterval(iv);refreshLoginHint();tryResume();}},200);
+})();
+</script>
+</body>
+</html>
