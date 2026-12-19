@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261219_b2c_v16_test_format_excel';</script>
+<script>var _APP_VERSION='20261219_b2c_v17_mesaj_acces';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -840,15 +840,27 @@ function downloadExcelReport(){
 /* ============ UTILIZATORI (manager) ============ */
 function renderUsers(){
   var users=toArr(DATA.users).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
-  var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>👥 Utilizatori</h2><div class="sub">Manageri, team leaderi și agenți.</div></div><div class="row"><button class="btn" onclick="copyTeamLink()">🔗 Link echipă</button><button class="btn btn-primary" onclick="openUserForm()">+ Utilizator</button></div></div></div>';
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>👥 Utilizatori</h2><div class="sub">Manageri, team leaderi și agenți.</div></div><div class="row"><button class="btn" onclick="copyAllAccess()">📋 Toate accesele</button><button class="btn" onclick="copyTeamLink()">🔗 Link echipă</button><button class="btn btn-primary" onclick="openUserForm()">+ Utilizator</button></div></div></div>';
   h+='<div class="panel" style="background:var(--accent-50);border-color:var(--accent);"><div style="font-size:13px;color:var(--text-2);"><b>🔗 Link echipă:</b> trimite-l agenților/TL ca să intre direct, fără să configureze nimic. Îl copiezi cu butonul de sus. Ei salvează link-ul și de atunci intră normal cu userul și parola.</div></div>';
-  h+='<div class="panel" style="padding:0;"><div class="tablewrap" style="border:none;"><table><thead><tr><th>Nume</th><th>Utilizator</th><th>Rol</th><th>Acțiuni</th></tr></thead><tbody>';
+  h+='<div class="panel" style="padding:0;"><div class="tablewrap" style="border:none;"><table><thead><tr><th>Nume</th><th>Utilizator</th><th>Parolă</th><th>Rol</th><th>Acțiuni</th></tr></thead><tbody>';
   users.forEach(function(u){
-    h+='<tr><td style="font-weight:700;">'+esc(u.name)+'</td><td>'+esc(u.username)+'</td><td>'+roleLabel(u.role)+'</td>';
-    h+='<td><button class="btn btn-sm" onclick="openUserForm(\''+u.id+'\')">✏️</button> '+(u.id!==currentUser.id?'<button class="btn btn-sm btn-ghost" onclick="deleteUser(\''+u.id+'\')">🗑️</button>':'')+'</td></tr>';
+    h+='<tr><td style="font-weight:700;">'+esc(u.name)+'</td><td>'+esc(u.username)+'</td><td><code>'+esc(u.password)+'</code></td><td>'+roleLabel(u.role)+'</td>';
+    h+='<td><button class="btn btn-sm btn-primary" onclick="copyAccessMsg(\''+u.id+'\')">📋 Mesaj acces</button> <button class="btn btn-sm" onclick="openUserForm(\''+u.id+'\')">✏️</button> '+(u.id!==currentUser.id?'<button class="btn btn-sm btn-ghost" onclick="deleteUser(\''+u.id+'\')">🗑️</button>':'')+'</td></tr>';
   });
   h+='</tbody></table></div></div>';
   return h;
+}
+function _appLink(){return location.origin+location.pathname;}
+function _accessText(u){return 'Salut '+(u.name||'')+',\n\nAi acces in aplicatia Global Trend B2C.\nLink: '+_appLink()+'\nUtilizator: '+(u.username||'')+'\nParola: '+(u.password||'')+'\nRol: '+roleLabel(u.role)+'\n\nDeschide linkul pe calculator, in Chrome, si intra cu datele de mai sus.';}
+function _showCopyModal(title,text){
+  var ok=_copyText(text);
+  modal(title,'<div class="muted" style="font-size:13px;margin-bottom:8px;">'+(ok?'✅ Copiat. Lipește-l (Paste) în WhatsApp, Teams sau e-mail.':'Selectează textul și copiază-l.')+'</div><textarea readonly style="width:100%;min-height:220px;padding:10px;border:1px solid var(--border-strong);border-radius:8px;font-family:inherit;font-size:13px;">'+esc(text)+'</textarea><div class="row" style="justify-content:flex-end;margin-top:12px;"><button class="btn" onclick="_copyText(this.parentNode.previousSibling.value);toast(\'Copiat din nou\')">📋 Copiază din nou</button><button class="btn btn-primary" onclick="closeModal()">Închide</button></div>');
+}
+function copyAccessMsg(id){var u=DATA.users[id];if(!u)return;_showCopyModal('📋 Mesaj acces — '+esc(u.name),_accessText(u));}
+function copyAllAccess(){
+  var us=toArr(DATA.users).sort(function(a,b){var o={manager:0,tl:1,agent:2};return (o[a.role]-o[b.role])||(a.name||'').localeCompare(b.name||'');});
+  var t='Global Trend B2C - accese\nLink: '+_appLink()+'\n\n'+us.map(function(u){return (u.name||'')+' ('+roleLabel(u.role)+')\nUtilizator: '+(u.username||'')+'\nParola: '+(u.password||'');}).join('\n\n');
+  _showCopyModal('📋 Toate accesele',t);
 }
 function openUserForm(id){
   var u=id?DATA.users[id]:{name:'',username:'',password:'',role:'agent'};
