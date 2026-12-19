@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261219_b2c_v12_raport_excel';</script>
+<script>var _APP_VERSION='20261219_b2c_v13_copiere_numar';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -580,13 +580,8 @@ function renderWork(){
 function clientCard(c){
   var h='<div class="card">';
   h+='<div class="hd"><div><div style="font-weight:800;font-size:15px;">'+esc(c.name)+'</div>';
-  h+='<div class="muted" style="font-size:12px;margin-top:2px;">'+(c.phone?'📱 <a href="tel:'+esc(c.phone)+'" style="font-weight:700;text-decoration:none;">'+esc(c.phone)+'</a>':'fără telefon')+'</div></div>';
+  h+='<div style="margin-top:4px;">'+(c.phone?'<button class="btn btn-sm" onclick="copyPhone(\''+c.id+'\')" title="Copiază numărul și vezi detaliile" style="font-weight:800;color:var(--accent-600);border-color:var(--accent);">📋 '+esc(c.phone)+'</button>':'<span class="muted" style="font-size:12px;">fără telefon</span>')+'</div></div>';
   h+='<div>'+fullStatusBadge(c)+'</div></div>';
-  // alte câmpuri
-  if(c.fields){
-    var extra=Object.keys(c.fields).filter(function(k){var v=c.fields[k];return v&&!/tel|phone|mobil|nume|name|client|denumire/i.test(k);}).slice(0,6);
-    if(extra.length){h+='<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;" class="muted">'+extra.map(function(k){return '<span><b style="color:var(--text-2);">'+esc(k)+':</b> '+esc(c.fields[k])+'</span>';}).join('')+'</div>';}
-  }
   if(c.callbackAt&&c.status==='programare'){h+='<div style="font-size:12px;color:var(--blue);margin-top:8px;font-weight:700;">📅 Programare: '+esc(fmtDT(c.callbackAt))+'</div>';}
   // status buttons
   h+='<div class="statusbtns">';
@@ -621,6 +616,33 @@ function clientCard(c){
   if(notes.length){h+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">'+notes.slice().reverse().slice(0,5).map(function(n){return '<div style="font-size:12px;background:var(--bg);padding:6px 10px;border-radius:6px;">„'+esc(n.text)+'" <span class="muted">— '+esc(fmtDT(n.at))+'</span></div>';}).join('')+'</div>';}
   h+='</div>';
   return h;
+}
+
+/* ============ COPIERE NUMĂR + DETALII ============ */
+function _copyText(t){
+  var ok=false;
+  try{var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-1000px';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy');document.body.removeChild(ta);}catch(e){}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){});ok=true;}
+  return ok;
+}
+function copyPhone(id){
+  var c=DATA.clients[id];if(!c)return;
+  var ok=_copyText(String(c.phone||''));
+  toast(ok?('📋 Număr copiat: '+c.phone+' — lipește-l în aplicația de apel'):'Nu s-a putut copia. Copiază manual numărul.');
+  var camp=DATA.campaigns&&DATA.campaigns[c.campaignId];
+  var h='<div style="background:var(--accent-50);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:12px;">';
+  h+='<div style="font-size:12px;color:var(--text-2);">Telefon (copiat)</div><div style="font-size:20px;font-weight:800;color:var(--accent-600);">'+esc(c.phone||'')+'</div>';
+  h+='<button class="btn btn-sm" style="margin-top:6px;" onclick="_copyText(\''+esc(String(c.phone||'')).replace(/'/g,'')+'\');toast(\'📋 Copiat din nou\')">📋 Copiază din nou</button></div>';
+  h+='<table style="width:100%;font-size:13px;border-collapse:collapse;">';
+  function row(k,v){h+='<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);color:var(--text-2);font-weight:700;width:40%;">'+esc(k)+'</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+esc(v)+'</td></tr>';}
+  row('Nume',c.name||'');
+  if(camp)row('Campanie',camp.name||'');
+  if(c.fields)Object.keys(c.fields).forEach(function(k){var v=c.fields[k];if(v!=null&&String(v)!=='')row(k,String(v));});
+  var m=stMeta(c.status);row('Status',m?m.label:'De sunat');
+  if(c.callbackAt&&c.status==='programare')row('Programare',fmtDT(c.callbackAt));
+  h+='</table>';
+  h+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="closeModal()">Închide</button></div>';
+  modal('👤 '+(c.name||'Client'),h);
 }
 function takeFromPool(){
   var campId=document.getElementById('poolCamp').value;
