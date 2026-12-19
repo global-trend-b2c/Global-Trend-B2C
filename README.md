@@ -1,0 +1,1 @@
+# Global-Trend-B2C
