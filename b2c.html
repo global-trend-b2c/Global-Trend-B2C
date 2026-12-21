@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261221_b2c_v21_raport_vanzari';</script>
+<script>var _APP_VERSION='20261221_b2c_v22_import_orice_baza';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -307,7 +307,7 @@ function renderCampaigns(){
   var camps=toArr(DATA.campaigns).sort(function(a,b){return new Date(b.createdAt||0)-new Date(a.createdAt||0);});
   var h='<div class="panel"><div class="row" style="justify-content:space-between;">';
   h+='<div><h2>🎯 Campanii</h2><div class="sub">Creează o campanie, urcă clienți și alocă-i agenților.</div></div>';
-  h+='<div class="row"><button class="btn" onclick="createTestCampaign()">🧪 Campanie de test</button><button class="btn btn-primary" onclick="openNewCampaign()">+ Campanie nouă</button></div></div></div>';
+  h+='<div class="row"><button class="btn" onclick="createTestCampaign()">🧪 Campanie de test</button><button class="btn" style="border-color:var(--accent);color:var(--accent-600);font-weight:800;" onclick="openUploadNew()">📥 Campanie din fișier</button><button class="btn btn-primary" onclick="openNewCampaign()">+ Campanie nouă</button></div></div></div>';
   if(camps.length===0){h+='<div class="panel empty"><div class="ico">🎯</div><h3>Nicio campanie</h3><p>Apasă „Campanie nouă" ca să începi.</p></div>';return h;}
   camps.forEach(function(c){
     var s=campStats(c.id);
@@ -397,6 +397,14 @@ function deleteCampaign(id){
 }
 
 /* ===== UPLOAD CSV/Excel (coloane flexibile) ===== */
+function openUploadNew(){
+  modal('📥 Campanie nouă din fișier',
+    '<div class="muted" style="font-size:13px;margin-bottom:10px;">Alege fișierul exact cum l-ai primit (Excel sau CSV). Numele campaniei se ia din numele fișierului; îl poți modifica. Detectez singur numele și telefonul; toate coloanele rămân ca detalii.</div>'+
+    '<input type="file" id="upFile" accept=".csv,.xlsx,.xls,text/csv,text/plain" onchange="previewUpload(\'__new\')" style="margin-bottom:12px;">'+
+    '<div class="field"><label>Nume campanie</label><input id="ncFileName" placeholder="se completează din numele fișierului" oninput="this.dataset.edited=1"></div>'+
+    '<label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-weight:700;font-size:14px;"><input type="checkbox" id="ncAllAgents" style="width:18px;height:18px;"> Pune toți agenții pe campanie</label>'+
+    '<div id="upPreview"></div>');
+}
 function openUpload(campId){
   var c=DATA.campaigns[campId];
   modal('📤 Urcă clienți — '+esc(c.name),
@@ -423,17 +431,20 @@ function parseCSV(text){
   for(var i=1;i<lines.length;i++){var vals=splitLine(lines[i]);var o={};headers.forEach(function(hh,j){o[hh]=vals[j]!=null?vals[j]:'';});rows.push(o);}
   return {headers:headers,rows:rows};
 }
+function _phoneLike(v){var d=String(v==null?'':v).replace(/\D/g,'');if(d.indexOf('0040')===0)d=d.slice(4);else if(d.indexOf('40')===0&&d.length===11)d=d.slice(2);return (d.length===9&&/^[237]/.test(d))||(d.length===10&&/^0[237]/.test(d));}
 function guessPhone(headers,row){
-  var hk=headers.find(function(h){return /tel|phone|mobil|gsm|nr\.?\s*tel|telefon|număr|numar/i.test(h);});
-  if(hk&&row[hk])return {key:hk,val:row[hk]};
-  for(var i=0;i<headers.length;i++){var v=String(row[headers[i]]||'').replace(/\s/g,'');if(/^(\+?4?0?7\d{8}|0\d{9})$/.test(v))return {key:headers[i],val:row[headers[i]]};}
+  var keys=[/telefon|phone|mobil|gsm|msisdn/i,/nr\.?\s*tel|numar\s*apel|număr\s*apel|apel/i,/numar|număr|^nr\b/i];
+  for(var k=0;k<keys.length;k++){for(var i=0;i<headers.length;i++){var h=headers[i];if(keys[k].test(h)&&_phoneLike(row[h]))return {key:h,val:row[h]};}}
+  for(var j=0;j<headers.length;j++){if(_phoneLike(row[headers[j]])&&!/obs|coment|note|cod|cnp|factur|id\b/i.test(headers[j]))return {key:headers[j],val:row[headers[j]]};}
   return null;
 }
 function guessName(headers,row){
-  var hk=headers.find(function(h){return /nume|name|client|denumire|persoan|contact/i.test(h);});
-  if(hk&&row[hk])return {key:hk,val:row[hk]};
+  var keys=[/^nume|nume\s*(client|abonat|complet)|^name|full\s*name/i,/client|abonat|titular|denumire/i,/persoan|apelant|contact\s*name/i,/name|nume/i];
+  for(var k=0;k<keys.length;k++){for(var i=0;i<headers.length;i++){var h=headers[i];if(keys[k].test(h)&&row[h]&&!_phoneLike(row[h])&&!/subtip|tip\s|obs/i.test(h))return {key:h,val:row[h]};}}
+  for(var j=0;j<headers.length;j++){var v=row[headers[j]];if(v&&!_phoneLike(v)&&/[a-zA-ZăâîșțĂÂÎȘȚ]{3,}/.test(String(v)))return {key:headers[j],val:v};}
   return {key:headers[0],val:row[headers[0]]};
 }
+function displayPhone(v){var n=normPhone(v);return (n.length===10&&n.charAt(0)==='0')?n:String(v==null?'':v).trim();}
 function normPhone(p){var d=String(p||'').replace(/\D/g,'');if(d.indexOf('0040')===0)d=d.slice(4);else if(d.indexOf('40')===0&&d.length===11)d=d.slice(2);if(d.length===9)d='0'+d;return d;}
 function splitDuplicates(parsed){
   var existing={};allClients().forEach(function(c){var k=normPhone(c.phone);if(k)existing[k]=1;});
@@ -455,6 +466,8 @@ function _parseXLSX(buf){
 }
 function previewUpload(campId){
   var f=document.getElementById('upFile').files[0];if(!f)return;
+  window._upFileName=f.name;
+  if(campId==='__new'){var ne=document.getElementById('ncFileName');if(ne&&!ne.dataset.edited)ne.value=f.name.replace(/\.[^.]+$/,'').trim();}
   if(/\.xlsx?$/i.test(f.name)){
     _loadXLSX(function(){var r2=new FileReader();r2.onload=function(e){try{_showUploadPreview(campId,_parseXLSX(new Uint8Array(e.target.result)));}catch(err){document.getElementById('upPreview').innerHTML='<div style="color:var(--red);">Nu am putut citi fișierul Excel.</div>';}};r2.readAsArrayBuffer(f);});
     return;
@@ -484,14 +497,21 @@ function doImport(){
   var parsed=window._upParsed, campId=window._upCamp;
   if(!parsed||!parsed.rows.length)return;
   var sp=splitDuplicates(parsed);
-  var updates={}; var n=0;
+  var updates={}; var n=0; var newCampName='';
+  if(campId==='__new'){
+    var nmEl=document.getElementById('ncFileName');newCampName=nmEl?nmEl.value.trim():'';
+    if(!newCampName){toast('Scrie numele campaniei.');return;}
+    var allA=!!(document.getElementById('ncAllAgents')&&document.getElementById('ncAllAgents').checked);
+    var camp={id:uid(),name:newCampName,createdAt:new Date().toISOString(),createdBy:currentUser.name,sourceFile:window._upFileName||'',allAgents:allA||null};
+    campId=camp.id;updates['campaigns/'+camp.id]=camp;
+  }
   sp.ok.forEach(function(row){
     var ph=guessPhone(parsed.headers,row), nm=guessName(parsed.headers,row);
     var id=uid()+(n++);
     updates['clients/'+id]={
       id:id, campaignId:campId,
       name:(nm&&nm.val)||'(fără nume)',
-      phone:(ph&&ph.val)||'',
+      phone:ph?displayPhone(ph.val):'',
       fields:row,
       status:'', assignedTo:null, callbackAt:null, notes:[], history:[],
       createdAt:new Date().toISOString()
@@ -499,13 +519,15 @@ function doImport(){
   });
   var excl=sp.dupDb+sp.dupFile;
   function done(){
-    var msg='<div style="font-size:15px;line-height:1.6;">Ai încercat să încarci <b>'+sp.total+'</b> clienți.<br>';
+    var msg='<div style="font-size:15px;line-height:1.6;">'+(newCampName?'Campania <b>„'+esc(newCampName)+'”</b> a fost creată.<br>':'')+'Ai încercat să încarci <b>'+sp.total+'</b> clienți.<br>';
     if(excl){msg+='<b style="color:var(--amber);">'+excl+'</b> '+(excl===1?'era deja și a fost exclus':'erau deja și au fost excluși')+(sp.dupDb&&sp.dupFile?' ('+sp.dupDb+' în bază, '+sp.dupFile+' dublați în fișier)':(sp.dupFile?' (dublați în fișier)':' (număr existent în bază)'))+'.<br>';}
     msg+='Au fost adăugați <b style="color:var(--green);">'+n+'</b> clienți noi.</div>';
+    if(newCampName&&!(document.getElementById('ncAllAgents')||{}).checked)msg+='<div class="muted" style="margin-top:8px;font-size:13px;">Nu uita să pui agenții pe campanie (butonul Agenți).</div>';
     msg+='<div class="row" style="justify-content:flex-end;margin-top:14px;"><button class="btn btn-primary" onclick="closeModal()">OK</button></div>';
     modal('📤 Rezultat import',msg);
   }
-  if(!n){done();return;}
+  if(!n&&!newCampName){done();return;}
+  if(!n&&newCampName){delete updates['campaigns/'+campId];done();return;}
   db.ref().update(updates).then(done);
 }
 
