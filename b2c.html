@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261221_b2c_v22_import_orice_baza';</script>
+<script>var _APP_VERSION='20261221_b2c_v23_excel_cu_parola';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -455,6 +455,70 @@ function splitDuplicates(parsed){
     if(k)seen[k]=1;ok.push(row);});
   return {ok:ok,dupDb:dupDb,dupFile:dupFile,total:parsed.rows.length};
 }
+/* ---- Excel cu parolă (criptare Agile ECMA-376), decriptat local în browser ---- */
+var _BK_KEY=new Uint8Array([0x14,0x6e,0x0b,0xe7,0xab,0xac,0xd0,0xd6]);
+function _cat(){var n=0,i;for(i=0;i<arguments.length;i++)n+=arguments[i].length;var o=new Uint8Array(n),p=0;for(i=0;i<arguments.length;i++){o.set(arguments[i],p);p+=arguments[i].length;}return o;}
+function _u32(v){var b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v,true);return b;}
+function _b64(s){var bin=atob(s),o=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i);return o;}
+function _hashName(h){return {SHA512:'SHA-512',SHA384:'SHA-384',SHA256:'SHA-256',SHA1:'SHA-1'}[String(h).toUpperCase().replace('-','')]||'SHA-512';}
+async function _dig(alg,data){return new Uint8Array(await crypto.subtle.digest(alg,data));}
+function _fit(buf,len){if(buf.length===len)return buf;if(buf.length>len)return buf.slice(0,len);var o=new Uint8Array(len).fill(0x36);o.set(buf);return o;}
+async function _aesRaw(keyBytes,iv,data){ // AES-CBC fără padding, folosind WebCrypto
+  var key=await crypto.subtle.importKey('raw',keyBytes,{name:'AES-CBC'},false,['encrypt','decrypt']);
+  var last=data.slice(data.length-16);var pad=new Uint8Array(16).fill(16);
+  var extra=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv:last},key,pad)).slice(0,16);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv:iv},key,_cat(data,extra)));
+}
+function _isEncryptedXlsx(u8){return u8.length>8&&u8[0]===0xD0&&u8[1]===0xCF&&u8[2]===0x11&&u8[3]===0xE0;}
+async function decryptXlsx(u8,password){
+  var cfb=XLSX.CFB.read(u8,{type:'array'});
+  function ent(n){for(var i=0;i<cfb.FileIndex.length;i++)if(cfb.FileIndex[i].name===n)return cfb.FileIndex[i].content;return null;}
+  var info=ent('EncryptionInfo'),pkg=ent('EncryptedPackage');
+  if(!info||!pkg)throw new Error('NOT_ENCRYPTED_XLSX');
+  info=new Uint8Array(info);pkg=new Uint8Array(pkg);
+  var ver=info[0]|(info[1]<<8);if(ver!==4)throw new Error('UNSUPPORTED');
+  var xml=new TextDecoder('utf-8').decode(info.slice(8));
+  var doc=new DOMParser().parseFromString(xml,'application/xml');
+  var kd=doc.getElementsByTagName('keyData')[0];var ek=doc.getElementsByTagNameNS('*','encryptedKey')[0];
+  if(!kd||!ek)throw new Error('UNSUPPORTED');
+  var kAlg=_hashName(ek.getAttribute('hashAlgorithm')),kSalt=_b64(ek.getAttribute('saltValue')),spin=parseInt(ek.getAttribute('spinCount'),10),keyBits=parseInt(ek.getAttribute('keyBits'),10);
+  var pw=new Uint8Array(password.length*2);for(var i=0;i<password.length;i++){var c=password.charCodeAt(i);pw[2*i]=c&255;pw[2*i+1]=c>>8;}
+  var h=await _dig(kAlg,_cat(kSalt,pw));
+  for(var j=0;j<spin;j++){h=await _dig(kAlg,_cat(_u32(j),h));}
+  var kek=_fit(await _dig(kAlg,_cat(h,_BK_KEY)),keyBits/8);
+  // verificare parolă
+  var vin=_b64(ek.getAttribute('encryptedVerifierHashInput')),vval=_b64(ek.getAttribute('encryptedVerifierHashValue'));
+  var k1=_fit(await _dig(kAlg,_cat(h,new Uint8Array([0xfe,0xa7,0xd2,0x76,0x3b,0x4b,0x9e,0x79]))),keyBits/8);
+  var k2=_fit(await _dig(kAlg,_cat(h,new Uint8Array([0xd7,0xaa,0x0f,0x6d,0x30,0x61,0x34,0x4e]))),keyBits/8);
+  var vi=await _aesRaw(k1,kSalt,vin),vv=await _aesRaw(k2,kSalt,vval);
+  var vh=await _dig(kAlg,vi.slice(0,parseInt(ek.getAttribute('saltSize')||'16',10)));
+  for(var q=0;q<vh.length;q++){if(vh[q]!==vv[q])throw new Error('BAD_PASSWORD');}
+  var pkgKey=(await _aesRaw(kek,kSalt,_b64(ek.getAttribute('encryptedKeyValue')))).slice(0,keyBits/8);
+  var pAlg=_hashName(kd.getAttribute('hashAlgorithm')),pSalt=_b64(kd.getAttribute('saltValue')),bs=parseInt(kd.getAttribute('blockSize'),10);
+  var total=new DataView(pkg.buffer,pkg.byteOffset,8).getUint32(0,true);
+  var data=pkg.slice(8),out=[],idx=0;
+  for(var off=0;off<data.length;off+=4096){
+    var chunk=data.slice(off,Math.min(off+4096,data.length));
+    if(chunk.length%bs){var pc=new Uint8Array(chunk.length+bs-chunk.length%bs);pc.set(chunk);chunk=pc;}
+    var iv=_fit(await _dig(pAlg,_cat(pSalt,_u32(idx))),bs);
+    out.push(await _aesRaw(pkgKey,iv,chunk));idx++;
+  }
+  return _cat.apply(null,out).slice(0,total);
+}
+function _askPassword(campId,u8,err){
+  var el=document.getElementById('upPreview');
+  el.innerHTML='<div class="panel" style="box-shadow:none;margin:0;border:2px solid var(--accent);"><div style="font-weight:800;margin-bottom:6px;">🔒 Fișierul are parolă</div>'+
+    '<div class="muted" style="font-size:13px;margin-bottom:8px;">Scrie parola fișierului. Se deschide doar aici, în browserul tău; parola nu se salvează și nu se trimite nicăieri.</div>'+
+    (err?'<div style="color:var(--red);font-weight:700;font-size:13px;margin-bottom:6px;">'+err+'</div>':'')+
+    '<div class="row" style="gap:8px;flex-wrap:wrap;"><input type="password" id="upPass" autocomplete="off" style="flex:1;min-width:180px;padding:9px 11px;border:1px solid var(--border-strong);border-radius:8px;font-size:16px;"><button class="btn btn-primary" id="upPassBtn">🔓 Deschide</button></div></div>';
+  var go=function(){var pw=document.getElementById('upPass').value;if(!pw){return;}
+    var b=document.getElementById('upPassBtn');b.disabled=true;b.textContent='Se deschide...';
+    decryptXlsx(u8,pw).then(function(plain){window._upPass=null;_showUploadPreview(campId,_parseXLSX(plain));})
+    .catch(function(e){var m=String(e&&e.message);_askPassword(campId,u8,m==='BAD_PASSWORD'?'Parolă greșită. Încearcă din nou.':(m==='UNSUPPORTED'?'Tipul acesta de parolă nu e suportat. Deschide fișierul în Excel, scoate parola și salvează-l din nou.':'Nu am putut deschide fișierul.'));});};
+  document.getElementById('upPassBtn').onclick=go;
+  document.getElementById('upPass').onkeydown=function(e){if(e.key==='Enter')go();};
+  setTimeout(function(){var i=document.getElementById('upPass');if(i)i.focus();},50);
+}
 function _parseXLSX(buf){
   var wb=XLSX.read(buf,{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
   var arr=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
@@ -469,7 +533,7 @@ function previewUpload(campId){
   window._upFileName=f.name;
   if(campId==='__new'){var ne=document.getElementById('ncFileName');if(ne&&!ne.dataset.edited)ne.value=f.name.replace(/\.[^.]+$/,'').trim();}
   if(/\.xlsx?$/i.test(f.name)){
-    _loadXLSX(function(){var r2=new FileReader();r2.onload=function(e){try{_showUploadPreview(campId,_parseXLSX(new Uint8Array(e.target.result)));}catch(err){document.getElementById('upPreview').innerHTML='<div style="color:var(--red);">Nu am putut citi fișierul Excel.</div>';}};r2.readAsArrayBuffer(f);});
+    _loadXLSX(function(){var r2=new FileReader();r2.onload=function(e){var u8=new Uint8Array(e.target.result);try{_showUploadPreview(campId,_parseXLSX(u8));}catch(err){if(/password/i.test(String(err&&err.message))||(_isEncryptedXlsx(u8)&&/\.xlsx$/i.test(f.name))){_askPassword(campId,u8,'');}else{document.getElementById('upPreview').innerHTML='<div style="color:var(--red);">Nu am putut citi fișierul Excel.</div>';}}};r2.readAsArrayBuffer(f);});
     return;
   }
   var r=new FileReader();
