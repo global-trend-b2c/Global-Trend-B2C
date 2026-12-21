@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261219_b2c_v19_tip_vanzare';</script>
+<script>var _APP_VERSION='20261221_b2c_v20_valoare_euro';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -156,7 +156,7 @@ function stMeta(id){for(var i=0;i<STATUSES.length;i++)if(STATUSES[i].id===id)ret
 function stBadge(id){var m=stMeta(id);if(!m)return '<span class="chip" style="background:var(--bg);color:var(--text-3);">De sunat</span>';return '<span class="chip" style="background:'+m.bg+';color:'+m.color+';">'+m.label+'</span>';}
 var SALE_TYPES=[{id:'ga',label:'GA'},{id:'migrare',label:'Migrare'},{id:'ambele',label:'GA + Migrare'}];
 function _num(v){var n=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(n)?0:n;}
-function _lei(n){return (Math.round(n*100)/100).toLocaleString('ro-RO')+' lei';}
+function _lei(n){return (Math.round(n*100)/100).toLocaleString('ro-RO')+' €';}
 function saleTypeLabel(c){var t=SALE_TYPES.filter(function(x){return x.id===c.saleType;})[0];return t?t.label:'';}
 function saleValGA(c){return (c.saleType==='ga'||c.saleType==='ambele')?_num(c.valGA):0;}
 function saleValMig(c){return (c.saleType==='migrare'||c.saleType==='ambele')?_num(c.valMig):0;}
@@ -592,7 +592,7 @@ function allocSelected(campId,unassign){
 }
 function exportCampaign(campId){
   var cs=clientsOf(campId);
-  var cols=['Nume','Telefon','Status','Tip vânzare','Valoare GA','Valoare Migrare','Valoare totală','Stadiu vânzare','Agent','Reprogramare','Ultima actualizare'];
+  var cols=['Nume','Telefon','Status','Tip vânzare','Valoare GA (€)','Valoare Migrare (€)','Valoare totală (€)','Stadiu vânzare','Agent','Reprogramare','Ultima actualizare'];
   var rows=[cols];
   cs.forEach(function(c){var ag=c.assignedTo?DATA.users[c.assignedTo]:null;var m=stMeta(c.status);var sm=(c.status==='vandut'&&c.saleStage)?saleMeta(c.saleStage):null;var isV=c.status==='vandut'&&c.saleType;rows.push([c.name||'',c.phone||'',m?m.label:(c.status||'De sunat'),isV?saleTypeLabel(c):'',isV&&saleValGA(c)?saleValGA(c):'',isV&&saleValMig(c)?saleValMig(c):'',isV?saleValTotal(c):'',sm?sm.label:'',ag?ag.name:'',c.callbackAt?fmtDT(c.callbackAt):'',c.statusAt?fmtDT(c.statusAt):'']);});
   var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
@@ -672,8 +672,8 @@ function clientCard(c){
     SALE_TYPES.forEach(function(t){var on=(stp===t.id);h+='<button onclick="pickSaleType(\''+c.id+'\',\''+t.id+'\')" data-t="'+t.id+'" style="border-color:var(--green);background:'+(on?'var(--green)':'transparent')+';color:'+(on?'#fff':'var(--green)')+';">'+t.label+'</button>';});
     h+='</div>';
     h+='<div id="stv-'+c.id+'" data-t="'+stp+'" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;align-items:flex-end;">';
-    h+='<label id="stvga-'+c.id+'" style="display:'+((stp==='ga'||stp==='ambele')?'block':'none')+';font-size:12px;font-weight:700;">Valoare GA (lei)<br><input type="text" inputmode="decimal" placeholder="ex: 45" id="vga-'+c.id+'" value="'+(c.valGA!=null?esc(String(c.valGA)):'')+'" style="width:130px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:8px;font-size:15px;"></label>';
-    h+='<label id="stvmig-'+c.id+'" style="display:'+((stp==='migrare'||stp==='ambele')?'block':'none')+';font-size:12px;font-weight:700;">Valoare Migrare (lei)<br><input type="text" inputmode="decimal" placeholder="ex: 30" id="vmig-'+c.id+'" value="'+(c.valMig!=null?esc(String(c.valMig)):'')+'" style="width:130px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:8px;font-size:15px;"></label>';
+    h+='<label id="stvga-'+c.id+'" style="display:'+((stp==='ga'||stp==='ambele')?'block':'none')+';font-size:12px;font-weight:700;">Valoare GA (€)<br><input type="text" inputmode="decimal" placeholder="ex: 45" id="vga-'+c.id+'" value="'+(c.valGA!=null?esc(String(c.valGA)):'')+'" style="width:130px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:8px;font-size:15px;"></label>';
+    h+='<label id="stvmig-'+c.id+'" style="display:'+((stp==='migrare'||stp==='ambele')?'block':'none')+';font-size:12px;font-weight:700;">Valoare Migrare (€)<br><input type="text" inputmode="decimal" placeholder="ex: 30" id="vmig-'+c.id+'" value="'+(c.valMig!=null?esc(String(c.valMig)):'')+'" style="width:130px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:8px;font-size:15px;"></label>';
     h+='<button class="btn btn-sm btn-primary" id="stsave-'+c.id+'" style="display:'+(stp?'inline-flex':'none')+';" onclick="saveSaleType(\''+c.id+'\')">💾 Salvează vânzarea</button>';
     h+='</div>';
     if(c.saleType)h+='<div style="margin-top:6px;font-size:13px;font-weight:700;color:var(--green);">Salvat: '+esc(saleTypeLabel(c))+' · '+esc(saleTypeText(c))+' · Total '+_lei(saleValTotal(c))+'</div>';
@@ -849,7 +849,7 @@ function downloadExcelReport(){
     var all=allClients();
     var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
     // Foaia 1: pe agenți
-    var h1=['Agent','Alocați','De sunat'].concat(STATUSES.map(function(s){return s.label;})).concat(['Lucrați','Nr. GA','Valoare GA (lei)','Nr. Migrare','Valoare Migrare (lei)','Valoare totală (lei)']);
+    var h1=['Agent','Alocați','De sunat'].concat(STATUSES.map(function(s){return s.label;})).concat(['Lucrați','Nr. GA','Valoare GA (€)','Nr. Migrare','Valoare Migrare (€)','Valoare totală (€)']);
     function vsum(cs){var o={ga:0,vga:0,mig:0,vmig:0};cs.forEach(function(c){if(c.status!=='vandut'||!c.saleType)return;if(c.saleType!=='migrare'){o.ga++;o.vga+=saleValGA(c);}if(c.saleType!=='ga'){o.mig++;o.vmig+=saleValMig(c);}});return [o.ga,o.vga,o.mig,o.vmig,o.vga+o.vmig];}
     var r1=[h1];
     agents.forEach(function(a){
@@ -869,7 +869,7 @@ function downloadExcelReport(){
     });
     // Foaia 3: toți clienții
     var keys=[];all.forEach(function(c){if(c.fields)Object.keys(c.fields).forEach(function(k){if(keys.indexOf(k)===-1&&!/^(nume|name|telefon|phone)$/i.test(k))keys.push(k);});});
-    var r3=[['Campanie','Nume','Telefon','Status','Tip vânzare','Valoare GA','Valoare Migrare','Valoare totală','Stadiu vânzare','Notă stadiu','Agent','Programare','Ultima actualizare'].concat(keys)];
+    var r3=[['Campanie','Nume','Telefon','Status','Tip vânzare','Valoare GA (€)','Valoare Migrare (€)','Valoare totală (€)','Stadiu vânzare','Notă stadiu','Agent','Programare','Ultima actualizare'].concat(keys)];
     all.forEach(function(c){
       var ag=c.assignedTo?DATA.users[c.assignedTo]:null;var m=stMeta(c.status);
       var sm=(c.status==='vandut'&&c.saleStage)?saleMeta(c.saleStage):null;
