@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Trend B2C</title>
-<script>var _APP_VERSION='20261221_b2c_v23_excel_cu_parola';</script>
+<script>var _APP_VERSION='20261221_b2c_v24_imagine_raport_zi';</script>
 <style>
 :root{
   /* paleta preluata din CRM-ul activ (Global Trend CRM) */
@@ -925,7 +925,7 @@ function renderSales(){
   var agents=toArr(DATA.users).filter(function(u){return u.role==='agent';}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
   var camps=toArr(DATA.campaigns).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
   function sel(k,opts){return '<select onchange="setSF(\''+k+'\',this.value)" style="padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(_sf[k]===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
-  var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>💰 Raport vânzări</h2><div class="sub">Toate vânzările, cu valoarea și stadiul de după vânzare.</div></div><button class="btn btn-primary" onclick="downloadSalesExcel()">⬇️ Descarcă Excel</button></div>';
+  var h='<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><div><h2>💰 Raport vânzări</h2><div class="sub">Toate vânzările, cu valoarea și stadiul de după vânzare.</div></div><div class="row" style="gap:8px;flex-wrap:wrap;"><button class="btn" style="background:#25D366;border-color:#25D366;color:#fff;font-weight:800;" onclick="openDayImage()">📸 Imagine raport zi</button><button class="btn btn-primary" onclick="downloadSalesExcel()">⬇️ Descarcă Excel</button></div></div>';
   h+='<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;">';
   h+=sel('agent',[['','Toți agenții']].concat(agents.map(function(a){return [String(a.id),a.name||''];})));
   h+=sel('camp',[['','Toate campaniile']].concat(camps.map(function(c){return [String(c.id),c.name||''];})));
@@ -955,6 +955,90 @@ function renderSales(){
   else h+='<tr style="background:var(--green-bg);font-weight:800;"><td colspan="6">TOTAL ('+rows.length+')</td><td style="text-align:right;white-space:nowrap;">'+_lei(tga)+'</td><td style="text-align:right;white-space:nowrap;">'+_lei(tmig)+'</td><td style="text-align:right;white-space:nowrap;">'+_lei(tga+tmig)+'</td><td colspan="2"></td></tr>';
   h+='</tbody></table></div></div>';
   return h;
+}
+/* ---- Imagine colorată cu raportul zilei (pentru WhatsApp) ---- */
+function _todayKey(){return _dayKey(new Date().toISOString());}
+function daySalesData(day){
+  var rows=allClients().filter(function(c){return c.status==='vandut'&&_dayKey(_saleDate(c))===day;});
+  var by={};
+  rows.forEach(function(c){var k=c.assignedTo||'_';if(!by[k])by[k]={name:(DATA.users[k]&&DATA.users[k].name)||'Fără agent',n:0,ga:0,vga:0,mig:0,vmig:0};var o=by[k];o.n++;if(c.saleType&&c.saleType!=='migrare'){o.ga++;o.vga+=saleValGA(c);}if(c.saleType&&c.saleType!=='ga'){o.mig++;o.vmig+=saleValMig(c);}});
+  var list=Object.keys(by).map(function(k){var o=by[k];o.tot=o.vga+o.vmig;return o;}).sort(function(a,b){return (b.tot-a.tot)||(b.n-a.n);});
+  var T={n:0,ga:0,vga:0,mig:0,vmig:0,tot:0};list.forEach(function(o){['n','ga','vga','mig','vmig','tot'].forEach(function(k){T[k]+=o[k];});});
+  return {list:list,T:T};
+}
+function _eur(n){return (Math.round(n*100)/100).toLocaleString('ro-RO')+' €';}
+function drawDayImage(day){
+  var d=daySalesData(day),L=d.list,T=d.T;
+  var W=1080,rowH=64,head=300,tblHead=70,foot=70;
+  var H=head+tblHead+Math.max(1,L.length)*rowH+rowH+foot+30;
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');
+  var F='-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
+  function rr(X,Y,w,h,r,fill){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();x.fillStyle=fill;x.fill();}
+  function t(s,X,Y,size,color,weight,align){x.font=(weight||'600')+' '+size+'px '+F;x.fillStyle=color;x.textAlign=align||'left';x.textBaseline='middle';x.fillText(s,X,Y);}
+  x.fillStyle='#f6f6f7';x.fillRect(0,0,W,H);
+  var g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#ff7900');g.addColorStop(1,'#ff9a3c');x.fillStyle=g;x.fillRect(0,0,W,150);
+  var p=day.split('-');t('Vânzări '+p[2]+'.'+p[1]+'.'+p[0],40,62,46,'#fff','800');t('Global Trend B2C · raport zilnic',40,112,24,'rgba(255,255,255,.92)','600');
+  // tiles
+  var tiles=[['Vânzări',String(T.n),'#1f2a44'],['GA',T.ga+' · '+_eur(T.vga),'#1a7f37'],['Migrare',T.mig+' · '+_eur(T.vmig),'#1f6fd1'],['Total',_eur(T.tot),'#e06a00']];
+  var tw=(W-80-3*16)/4;
+  tiles.forEach(function(tl,i){var X=40+i*(tw+16),Y=172;rr(X,Y,tw,104,16,'#fff');x.strokeStyle='#e6e6e6';x.lineWidth=2;x.stroke();t(tl[0],X+18,Y+30,20,'#666','700');t(tl[1],X+18,Y+70,tl[1].length>14?26:32,tl[2],'800');});
+  // table
+  var cols=[{l:'Agent',x:60,a:'left'},{l:'Vânzări',x:420,a:'center'},{l:'GA',x:520,a:'center'},{l:'Val. GA',x:650,a:'right'},{l:'Migr.',x:740,a:'center'},{l:'Val. Migr.',x:890,a:'right'},{l:'Total',x:1030,a:'right'}];
+  var Y0=head+10;rr(40,Y0,W-80,tblHead,14,'#1f2a44');
+  cols.forEach(function(c){t(c.l,c.x,Y0+tblHead/2,21,'#fff','700',c.a);});
+  var y=Y0+tblHead;
+  if(!L.length){rr(40,y,W-80,rowH,0,'#fff');t('Nicio vânzare în această zi.',W/2,y+rowH/2,24,'#888','600','center');y+=rowH;}
+  L.forEach(function(o,i){
+    x.fillStyle=i%2?'#fff6ee':'#ffffff';x.fillRect(40,y,W-80,rowH);
+    var medal=i===0&&o.tot>0?'🥇 ':(i===1&&o.tot>0?'🥈 ':(i===2&&o.tot>0?'🥉 ':''));
+    var nm=medal+o.name;x.font='700 24px '+F;while(x.measureText(nm).width>330&&nm.length>4)nm=nm.slice(0,-2);
+    t(nm,60,y+rowH/2,24,'#1d1d1f','700');
+    t(String(o.n),420,y+rowH/2,26,'#1f2a44','800','center');
+    t(String(o.ga),520,y+rowH/2,24,'#1a7f37','700','center');t(_eur(o.vga),650,y+rowH/2,23,'#1a7f37','700','right');
+    t(String(o.mig),740,y+rowH/2,24,'#1f6fd1','700','center');t(_eur(o.vmig),890,y+rowH/2,23,'#1f6fd1','700','right');
+    t(_eur(o.tot),1030,y+rowH/2,25,'#e06a00','800','right');
+    x.fillStyle='#eee';x.fillRect(40,y+rowH-1,W-80,1);y+=rowH;
+  });
+  rr(40,y,W-80,rowH,0,'#ffe8d3');
+  t('TOTAL',60,y+rowH/2,25,'#1d1d1f','800');t(String(T.n),420,y+rowH/2,27,'#1f2a44','800','center');
+  t(String(T.ga),520,y+rowH/2,25,'#1a7f37','800','center');t(_eur(T.vga),650,y+rowH/2,24,'#1a7f37','800','right');
+  t(String(T.mig),740,y+rowH/2,25,'#1f6fd1','800','center');t(_eur(T.vmig),890,y+rowH/2,24,'#1f6fd1','800','right');
+  t(_eur(T.tot),1030,y+rowH/2,27,'#e06a00','800','right');
+  var now=new Date();t('Generat '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' · Global Trend B2C',W/2,y+rowH+40,19,'#999','600','center');
+  return cv;
+}
+function _dayText(day){var d=daySalesData(day),p=day.split('-');var s='*Vanzari '+p[2]+'.'+p[1]+'.'+p[0]+'*\n';
+  s+='Total: '+d.T.n+' vanzari | GA '+d.T.ga+' ('+_eur(d.T.vga)+') | Migrare '+d.T.mig+' ('+_eur(d.T.vmig)+') | *'+_eur(d.T.tot)+'*\n\n';
+  d.list.forEach(function(o){s+=o.name+': '+o.n+' vanzari - GA '+o.ga+' ('+_eur(o.vga)+'), Migrare '+o.mig+' ('+_eur(o.vmig)+') = '+_eur(o.tot)+'\n';});return s;}
+var _dayImgDay='';
+function openDayImage(day){
+  _dayImgDay=day||_todayKey();
+  var cv=drawDayImage(_dayImgDay);
+  var h='<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;"><label style="font-weight:700;font-size:14px;">Ziua <input type="date" value="'+_dayImgDay+'" onchange="openDayImage(this.value)" style="padding:7px;border:1px solid var(--border-strong);border-radius:8px;"></label></div>';
+  h+='<img id="dayImg" src="'+cv.toDataURL('image/png')+'" style="width:100%;border:1px solid var(--border);border-radius:10px;">';
+  h+='<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px;">';
+  h+='<button class="btn" style="background:#25D366;border-color:#25D366;color:#fff;font-weight:800;" onclick="shareDayImage()">📤 Trimite (WhatsApp)</button>';
+  h+='<button class="btn" onclick="copyDayImage()">📋 Copiază imaginea</button>';
+  h+='<button class="btn" onclick="downloadDayImage()">⬇️ Descarcă PNG</button>';
+  h+='<button class="btn" onclick="_copyText(_dayText(_dayImgDay));toast(\'📋 Text copiat\')">📝 Copiază ca text</button></div>';
+  h+='<div class="muted" style="font-size:12px;margin-top:8px;">Pe telefon, „Trimite” deschide lista de aplicații: alege WhatsApp și grupul. Pe calculator, „Copiază imaginea” și lipește (Ctrl+V) în WhatsApp Web, sau descarcă PNG-ul și atașează-l.</div>';
+  modal('📸 Raport vânzări pe zi',h);
+}
+function _dayBlob(cb){drawDayImage(_dayImgDay).toBlob(cb,'image/png');}
+function _dayFileName(){return 'Vanzari_'+_dayImgDay+'.png';}
+function downloadDayImage(){var a=document.createElement('a');a.href=drawDayImage(_dayImgDay).toDataURL('image/png');a.download=_dayFileName();document.body.appendChild(a);a.click();a.remove();}
+function shareDayImage(){
+  _dayBlob(function(b){
+    var f=new File([b],_dayFileName(),{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Vânzări'}).catch(function(){});}
+    else{downloadDayImage();toast('Imaginea s-a descărcat. Atașeaz-o în WhatsApp.');}
+  });
+}
+function copyDayImage(){
+  _dayBlob(function(b){
+    if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(function(){toast('📋 Imagine copiată. Lipește-o în WhatsApp (Ctrl+V).');}).catch(function(){downloadDayImage();toast('Nu am putut copia; am descărcat imaginea.');});}
+    else{downloadDayImage();toast('Imaginea s-a descărcat.');}
+  });
 }
 function downloadSalesExcel(){
   _loadXLSX(function(){
